@@ -34,6 +34,8 @@
 MainWidget::MainWidget(QWidget *parent) :
     QWidget(parent)
 {
+    qRegisterMetaType<OcrTextLine>("OcrTextLine");
+    qRegisterMetaType<QVector<OcrTextLine>>("QVector<OcrTextLine>");
     setupUi(this);
     ColorType themeType = LightType;
     setIcons(themeType);
@@ -282,9 +284,12 @@ void MainWidget::setupConnect()
     connect(m_exportBtn, &QToolButton::clicked, this, &MainWidget::slotExport);
     connect(m_copyBtn, &QToolButton::clicked, this, &MainWidget::slotCopy);
 
-    connect(this, &MainWidget::sigResult, this, [ = ](const QString & result) {
+    connect(this, &MainWidget::sigResult, this, [ = ](const QString & result, const QVector<OcrTextLine> &lines) {
         m_plainTextEdit->clear();
         loadString(result);
+        if (m_imageview) {
+            m_imageview->setOcrLines(lines);
+        }
         deleteLoadingUi();
     });
 }
@@ -412,18 +417,22 @@ void MainWidget::openImage(const QImage &img, const QString &name)
         });
         m_imgName = name;
     }
-    if (m_currentImg) {
-        delete m_currentImg;
-        m_currentImg = nullptr;
-    }
-    m_currentImg = new QImage(img);
+    const QImage ocrImage = img;
     if (!m_loadImagethread) {
-        m_loadImagethread = QThread::create([ = ]() {
+        m_loadImagethread = QThread::create([this, ocrImage]() {
+            const QVector<OcrTextLine> lines = PaddleOCRApp::instance()->getRecognitionLines(ocrImage);
+
+            QString result;
+            for (const OcrTextLine &line : lines) {
+                result += line.text;
+                result += "\n";
+            }
+
             QMutexLocker locker(&m_mutex);
-            m_result = PaddleOCRApp::instance()->getRecogitionResult(*m_currentImg);
+            m_result = result;
             //判断程序是否退出
             if (1 == m_isEndThread) {
-                emit sigResult(m_result);
+                emit sigResult(m_result, lines);
             }
         });
     }

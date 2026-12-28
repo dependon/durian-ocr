@@ -102,7 +102,6 @@ private:
     QThread *m_loadImagethread{nullptr};
     QMutex m_mutex;
     QString m_result;
-    QImage *m_currentImg{nullptr};
 
     QStackedWidget *m_resultWidget{nullptr};
     QLabel *m_noResult{nullptr};
@@ -112,7 +111,7 @@ private:
 
     int m_isEndThread = 1;
 signals:
-    void sigResult(const QString &);
+    void sigResult(const QString &, const QVector<OcrTextLine> &lines);
 
 };
 

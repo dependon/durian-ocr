@@ -38,10 +38,16 @@ class Net;
 class Details
 {
 public:
+    struct TextLineResult {
+        std::vector<std::vector<int>> box; // 四个顶点，按左上、右上、右下、左下排列
+        std::string text;
+    };
+
     Details(const char *recParamPath, const char *recBinPath, const std::vector<std::string> &dict, int recOut);
     ~Details();
 
     std::vector<std::string> run(const cv::Mat matrix);
+    std::vector<TextLineResult> runWithBoxes(const cv::Mat &matrix);
 
 private:
     std::vector<std::string> recognizeTexts(const std::vector<cv::Mat> &detectImg);

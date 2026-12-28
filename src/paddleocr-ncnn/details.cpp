@@ -245,6 +245,17 @@ Details::~Details()
 
 std::vector<std::string> Details::run(const cv::Mat matrix)
 {
+    auto results = runWithBoxes(matrix);
+    std::vector<std::string> textLines;
+    textLines.reserve(results.size());
+    for (const auto &item : results) {
+        textLines.push_back(item.text);
+    }
+    return textLines;
+}
+
+std::vector<Details::TextLineResult> Details::runWithBoxes(const cv::Mat &matrix)
+{
     //1.获取文本位置
     auto boxes = detectText(matrix, 0.3f, 0.5f, 1.6f);
 
@@ -292,5 +303,14 @@ std::vector<std::string> Details::run(const cv::Mat matrix)
     //4.对每一张图片进行识别
     std::vector<std::string> recResults = recognizeTexts(images);
 
-    return recResults;
+    //5.组装文字与对应检测框，过滤识别为空的无效行
+    std::vector<TextLineResult> results;
+    results.reserve(boxes.size());
+    for (size_t i = 0; i < boxes.size() && i < recResults.size(); ++i) {
+        if (recResults[i].empty() || boxes[i].size() < 4) {
+            continue;
+        }
+        results.push_back({ boxes[i], recResults[i] });
+    }
+    return results;
 }

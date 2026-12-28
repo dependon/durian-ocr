@@ -171,22 +171,43 @@ std::vector<std::string> PaddleOCRApp::loadDict(const QString &dictPath)
     return result;
 }
 
-QString PaddleOCRApp::getRecogitionResult(const QImage &image)
+QVector<OcrTextLine> PaddleOCRApp::getRecognitionLines(const QImage &image)
 {
     m_isRunning = true;
 
     auto stdImg = image.convertToFormat(QImage::Format_RGB888).rgbSwapped(); //确保数据格式是BGR888以匹配模型
     cv::Mat mat = cv::Mat(stdImg.height(), stdImg.width(), CV_8UC3, stdImg.bits(), static_cast<size_t>(stdImg.bytesPerLine())).clone(); //转换到OpenCV格式
-    auto result = ocrDetails->run(mat); //执行识别，获取结果
+    auto result = ocrDetails->runWithBoxes(mat); //执行识别，获取带位置的文本行
+
+    QVector<OcrTextLine> lines;
+    lines.reserve(static_cast<int>(result.size()));
+    for (const auto &item : result) {
+        OcrTextLine line;
+        line.text = QString::fromStdString(item.text);
+        for (const auto &pt : item.box) {
+            if (pt.size() >= 2) {
+                line.quad << QPointF(pt[0], pt[1]);
+            }
+        }
+        if (line.quad.size() >= 4 && !line.text.isEmpty()) {
+            lines.append(line);
+        }
+    }
+
+    m_isRunning = false;
+    return lines;
+}
+
+QString PaddleOCRApp::getRecogitionResult(const QImage &image)
+{
+    const QVector<OcrTextLine> lines = getRecognitionLines(image);
 
     //组装识别结果，注意：目前没有版面识别功能，只能这样简单堆叠，然后将结果刷到界面上
     QString text;
-    std::for_each(result.begin(), result.end(), [&text](const std::string & eachText) {
-        text += QString(eachText.c_str());
+    for (const auto &line : lines) {
+        text += line.text;
         text += "\n";
-    });
-
-    m_isRunning = false;
+    }
     return text;
 }
 

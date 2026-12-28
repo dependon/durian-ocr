@@ -23,9 +23,19 @@
 
 #include <atomic>
 #include <QImage>
+#include <QMetaType>
+#include <QPolygonF>
 #include <QString>
+#include <QVector>
 
 class Details;
+
+// 一行 OCR 识别结果：文字 + 原图坐标系下的四边形包围盒
+struct OcrTextLine {
+    QString text;
+    QPolygonF quad; // 按左上、右上、右下、左下排列
+};
+Q_DECLARE_METATYPE(OcrTextLine)
 
 class PaddleOCRApp
 {
@@ -44,6 +54,10 @@ public:
         return m_isRunning;
     }
 
+    // 识别并返回带坐标的文本行（用于在图片上叠加可选择文字层）
+    QVector<OcrTextLine> getRecognitionLines(const QImage &image);
+
+    // 兼容旧接口：仅返回拼接后的纯文本
     QString getRecogitionResult(const QImage &image);
 
     void setLanguages(Languages data);
