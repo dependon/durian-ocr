@@ -10,6 +10,9 @@ REM           e.g. C:\Qt\6.8.3\msvc2022_64
 REM ============================================================
 
 if not defined QT_DIR (
+    if defined QT_ROOT_DIR set "QT_DIR=%QT_ROOT_DIR%"
+)
+if not defined QT_DIR (
     if exist "C:\Qt\6.8.3\msvc2022_64" (
         set "QT_DIR=C:\Qt\6.8.3\msvc2022_64"
     ) else (
@@ -40,6 +43,7 @@ REM ---------- 1. Build ncnn ----------
 if not exist "3rdparty\ncnn\build_win\install\lib\ncnn.lib" (
     echo [1/4] Building ncnn...
     "%CMAKE%" -S 3rdparty\ncnn -B 3rdparty\ncnn\build_win -G "%GENERATOR%" -A x64 ^
+        -DCMAKE_POLICY_VERSION_MINIMUM=3.5 ^
         -DCMAKE_INSTALL_PREFIX="%~dp03rdparty\ncnn\build_win\install" ^
         -DNCNN_BUILD_TESTS=OFF -DNCNN_BUILD_BENCHMARK=OFF -DNCNN_BUILD_TOOLS=OFF ^
         -DNCNN_BUILD_EXAMPLES=OFF -DNCNN_VULKAN=OFF -DNCNN_C_API=OFF

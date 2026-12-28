@@ -2,6 +2,8 @@
 
 Deepin  ocr is a .
 
+> 仓库同步规则、架构、构建、单元测试与 CI 打包说明见 [doc/AI_CONTEXT.md](doc/AI_CONTEXT.md)（GitHub: https://github.com/dependon/durian-ocr ）。
+
 ### Dependencies
 
 ### Build dependencies

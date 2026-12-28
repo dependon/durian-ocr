@@ -17,7 +17,7 @@ rm -rf modules/highgui
 cp -r ../opencv-mobile/highgui modules/
 patch -p1 -i ../opencv-mobile/opencv-4.5.4-no-rtti.patch
 rm -rf build && mkdir build && cd build
-cmake -DCMAKE_INSTALL_PREFIX=install -DCMAKE_BUILD_TYPE=Release `cat ../../opencv-mobile/opencv4_cmake_options.txt` -DBUILD_opencv_world=ON ..
+cmake -DCMAKE_POLICY_VERSION_MINIMUM=3.5 -DCMAKE_INSTALL_PREFIX=install -DCMAKE_BUILD_TYPE=Release `cat ../../opencv-mobile/opencv4_cmake_options.txt` -DBUILD_opencv_world=ON ..
 make -j$JOBS && make install
 cd ../../..
 fi
@@ -26,6 +26,6 @@ fi
 if [ ! -f "3rdparty/ncnn/build/install/lib/libncnn.a" ]; then
 cd 3rdparty/ncnn
 rm -rf build && mkdir build && cd build
-cmake -DNCNN_C_API=OFF -DNCNN_BUILD_BENCHMARK=OFF -DNCNN_BUILD_TOOLS=OFF -DNCNN_BUILD_EXAMPLES=OFF -DNCNN_MSA=OFF -DNCNN_MMI=ON ..
+cmake -DCMAKE_POLICY_VERSION_MINIMUM=3.5 -DCMAKE_BUILD_TYPE=Release -DNCNN_C_API=OFF -DNCNN_BUILD_BENCHMARK=OFF -DNCNN_BUILD_TOOLS=OFF -DNCNN_BUILD_EXAMPLES=OFF -DNCNN_MSA=OFF -DNCNN_MMI=ON ..
 make -j$JOBS && make install
 fi

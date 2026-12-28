@@ -1,12 +1,18 @@
 cmake_minimum_required(VERSION 3.10)
 project(durian-ocr LANGUAGES C CXX)
 
-# 自动使用本机可用的 Qt6 或 Qt5（可通过 -DQT_DEFAULT_MAJOR_VERSION=5/6 指定）
-find_package(QT NAMES Qt6 Qt5 REQUIRED COMPONENTS Core)
-find_package(Qt${QT_VERSION_MAJOR} REQUIRED COMPONENTS Core)
-message(STATUS "durian-ocr: building with Qt ${QT_VERSION_MAJOR} (${Qt${QT_VERSION_MAJOR}_VERSION})")
+# 自动使用本机可用的 Qt6 或 Qt5（可通过 -DQT_DEFAULT_MAJOR_VERSION=5/6 强制指定）
+if(DEFINED QT_DEFAULT_MAJOR_VERSION AND NOT "${QT_DEFAULT_MAJOR_VERSION}" STREQUAL "")
+    set(QT_VERSION_MAJOR ${QT_DEFAULT_MAJOR_VERSION})
+    find_package(Qt${QT_VERSION_MAJOR} REQUIRED COMPONENTS Core)
+else()
+    find_package(QT NAMES Qt6 Qt5 REQUIRED COMPONENTS Core)
+    find_package(Qt${QT_VERSION_MAJOR} REQUIRED COMPONENTS Core)
+endif()
+message(STATUS "durian-ocr: building with Qt ${QT_VERSION_MAJOR} (${Qt${QT_VERSION_MAJOR}Core_VERSION})")
 
 option(DOTEST "option for test" OFF)
+option(DURIAN_ENABLE_TRANSLATIONS "Generate Qt translations at build time" ON)
 
 if(DOTEST)
     add_definitions(-DIN_TEST)
@@ -29,3 +35,10 @@ endif()
 
 #durian-ocr
 add_subdirectory(src)
+
+# 跨平台单元测试（Qt Test）
+option(DURIAN_BUILD_TESTS "Build cross-platform Qt unit tests" ON)
+if(DURIAN_BUILD_TESTS)
+    enable_testing()
+    add_subdirectory(tests/unit)
+endif()

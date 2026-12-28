@@ -68,6 +68,9 @@ ImageView::ImageView(QWidget *parent):
     QGraphicsView(parent)
 {
     setMouseTracking(true);
+    if (viewport()) {
+        viewport()->setMouseTracking(true);
+    }
     setDragMode(ScrollHandDrag);
     setFocusPolicy(Qt::ClickFocus);
     QGraphicsScene *scene = new QGraphicsScene(this);

@@ -1,0 +1,162 @@
+name: CI
+
+on:
+  push:
+    branches: [ master, main ]
+    tags: [ 'v*' ]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    name: Windows build, tests & package
+    runs-on: windows-latest
+    timeout-minutes: 90
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Cache 3rdparty builds (Windows)
+        uses: actions/cache@v4
+        with:
+          path: |
+            3rdparty/ncnn/build_win/install
+            3rdparty/opencv-4.5.4/build_win/install
+          key: ${{ runner.os }}-3rdparty-${{ hashFiles('build_windows.bat', 'build3rdparty.sh', '3rdparty/opencv-mobile/opencv4_cmake_options.txt', '3rdparty/opencv-mobile/opencv-4.5.4-*.patch') }}
+
+      - name: Install Qt 6
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: '6.8.3'
+          host: 'windows'
+          target: 'desktop'
+          arch: 'win64_msvc2022_64'
+          cache: true
+
+      - name: Build (Windows)
+        shell: cmd
+        run: build_windows.bat
+
+      - name: Run unit tests (Windows)
+        shell: pwsh
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: |
+          if ($env:QT_ROOT_DIR) { $env:PATH = "$env:QT_ROOT_DIR\bin;$env:PATH" }
+          ctest --test-dir build_win -C Release --output-on-failure
+
+      - name: Package Windows portable zip
+        shell: pwsh
+        run: |
+          if (-not (Test-Path "build_win\bin\durian-ocr.exe")) { throw "durian-ocr.exe not found" }
+          if (-not (Test-Path "build_win\bin\assets\model\det.bin")) { throw "models not deployed" }
+          Compress-Archive -Path "build_win\bin\*" -DestinationPath "durian-ocr-windows-x64.zip" -Force
+          Get-Item "durian-ocr-windows-x64.zip" | Select-Object Name, Length
+
+      - name: Upload Windows package
+        uses: actions/upload-artifact@v4
+        with:
+          name: durian-ocr-windows-x64
+          path: durian-ocr-windows-x64.zip
+
+  linux-test:
+    name: Linux unit tests (Qt5)
+    runs-on: ubuntu-22.04
+    timeout-minutes: 90
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Cache 3rdparty builds (Linux)
+        uses: actions/cache@v4
+        with:
+          path: |
+            3rdparty/ncnn/build/install
+            3rdparty/opencv-4.5.4/build/install
+          key: ${{ runner.os }}-3rdparty-${{ hashFiles('build_windows.bat', 'build3rdparty.sh', '3rdparty/opencv-mobile/opencv4_cmake_options.txt', '3rdparty/opencv-mobile/opencv-4.5.4-*.patch') }}
+
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            build-essential cmake pkg-config \
+            qtbase5-dev qtbase5-dev-tools libgl1-mesa-dev \
+            libxkbcommon-x11-0 libxcb-xinerama0 libxcb-icccm4 libxcb-image0 \
+            libxcb-keysyms1 libxcb-render-util0 libxcb-shape0 libxcb-xkb1 \
+            libfontconfig1 xvfb
+
+      - name: Build third-party libraries
+        run: bash build3rdparty.sh
+
+      - name: Configure and build tests
+        run: |
+          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release \
+            -DQT_DEFAULT_MAJOR_VERSION=5 \
+            -DDURIAN_BUILD_3RDPARTY=OFF \
+            -DDURIAN_ENABLE_TRANSLATIONS=OFF \
+            -DDURIAN_BUILD_TESTS=ON
+          cmake --build build --target durian-ocr-tests -j"$(nproc)"
+
+      - name: Run unit tests
+        run: |
+          xvfb-run -a -s "-screen 0 1280x1024x24" \
+            ctest --test-dir build --output-on-failure
+
+  linux-appimage:
+    name: Linux AppImage (manylinux2014 / glibc 2.17)
+    runs-on: ubuntu-22.04
+    timeout-minutes: 120
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Build AppImage in manylinux2014
+        run: |
+          mkdir -p dist
+          docker run --rm \
+            --entrypoint /bin/bash \
+            -v "$PWD:/src:ro" \
+            -v "$PWD/dist:/out" \
+            -e HOST_UID="$(id -u)" \
+            -e HOST_GID="$(id -g)" \
+            quay.io/pypa/manylinux2014_x86_64 \
+            /src/.github/scripts/build_manylinux.sh
+          ls -lh dist/
+
+      - name: Verify AppImage
+        run: |
+          test -s dist/durian-ocr-linux-x86_64.AppImage
+          chmod +x dist/durian-ocr-linux-x86_64.AppImage
+          file dist/durian-ocr-linux-x86_64.AppImage
+
+      - name: Upload AppImage
+        uses: actions/upload-artifact@v4
+        with:
+          name: durian-ocr-linux-x86_64-appimage
+          path: dist/durian-ocr-linux-x86_64.AppImage
+
+  release:
+    name: Publish GitHub Release
+    if: startsWith(github.ref, 'refs/tags/')
+    needs: [ windows, linux-appimage ]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+
+      - name: Show artifacts
+        run: find artifacts -type f -maxdepth 3 -print
+
+      - name: Publish release assets
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            artifacts/durian-ocr-windows-x64/durian-ocr-windows-x64.zip
+            artifacts/durian-ocr-linux-x86_64-appimage/durian-ocr-linux-x86_64.AppImage
