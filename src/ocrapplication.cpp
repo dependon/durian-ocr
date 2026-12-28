@@ -65,6 +65,8 @@ bool OcrApplication::openFile(QString filePath)
                 moveToCenter(win);
                 m_loadingCount++;
             }
+        } else {
+            delete win;
         }
     } else {
         qDebug() << "正在识别中！";

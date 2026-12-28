@@ -76,6 +76,7 @@ protected:
 signals:
     void scaled(qreal perc);
     void showScaleLabel();
+    void copyFeedback();
 private:
     // 命中图片上的某一行文字；allowNearest 为 true 时拖选会吸附到最近一行
     int lineAtScenePos(const QPointF &scenePos, bool allowNearest = false) const;
@@ -91,7 +92,6 @@ private:
     void copySelection();
     void copyText(const QString &text);
     void clearTextSelection();
-    void showCopyToast();
     void applyPanelCursor();
     QString allText() const;
 
@@ -117,10 +117,6 @@ private:
     int m_anchorChar = 0;
     int m_focusLine = -1;
     int m_focusChar = 0;
-
-    // 复制成功后的轻提示
-    QLabel *m_toast{nullptr};
-    QTimer *m_toastTimer{nullptr};
 
 };
 

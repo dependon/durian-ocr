@@ -3,7 +3,7 @@
 *
 * Author: He MingYang Hao<hemingyang@uniontech.com>
 *
-* Maintainer: He MingYang <hemingyang@uniontech.com>
+* Maintainer: He Ming Yang <hemingyang@uniontech.com>
 *
 * This program is free software: you can redistribute it and/or modify
 * it under the terms of the GNU General Public License as published by
@@ -21,33 +21,57 @@
 
 #include "mainwindow.h"
 #include "mainwidget.h"
+#include "icons.h"
 
-#include <QLabel>
-
-//#include <DTitlebar>
+#include <QApplication>
+#include <QEvent>
+#include <QGuiApplication>
 
 MainWindow::MainWindow(QWidget *parent)
     : QMainWindow(parent)
 {
     setAttribute(Qt::WA_DeleteOnClose);
+    setAttribute(Qt::WA_TranslucentBackground, true);
+    setWindowFlags(Qt::Window | Qt::FramelessWindowHint);
+    setWindowTitle(QStringLiteral("榴莲 OCR"));
+    setStyleSheet(QStringLiteral("QMainWindow { background: transparent; }"));
+
     if (!m_mainWidget) {
         m_mainWidget = new MainWidget(this);
     }
-    this->setCentralWidget(m_mainWidget);
-    this->resize(840, 550);
-    this->setMinimumSize(840, 550);
+    setCentralWidget(m_mainWidget);
+    resize(1200, 780);
+    setMinimumSize(960, 640);
+
+    QGuiApplication::setWindowIcon(QIcon(appMarkPixmap(64)));
+
+    connect(m_mainWidget, &MainWidget::minimizeRequested, this, &QWidget::showMinimized);
+    connect(m_mainWidget, &MainWidget::maximizeToggleRequested, this, [this]() {
+        if (isMaximized()) {
+            showNormal();
+        } else {
+            showMaximized();
+        }
+    });
+    connect(m_mainWidget, &MainWidget::closeRequested, this, &QWidget::close);
 }
 
 MainWindow::~MainWindow()
 {
-
 }
 
+void MainWindow::changeEvent(QEvent *event)
+{
+    QMainWindow::changeEvent(event);
+    if (event->type() == QEvent::WindowStateChange && m_mainWidget) {
+        m_mainWidget->setMaximized(isMaximized());
+    }
+}
 
 bool MainWindow::openFile(const QString &filePaths)
 {
     //更改打开判断文件是否是图片文件
-    return m_mainWidget->openImage(filePaths);;
+    return m_mainWidget->openImage(filePaths);
 }
 
 bool MainWindow::openImage(const QImage &image, const QString &name)

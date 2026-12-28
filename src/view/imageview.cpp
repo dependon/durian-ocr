@@ -80,17 +80,6 @@ ImageView::ImageView(QWidget *parent):
     this->grabGesture(Qt::PinchGesture);
     setAttribute(Qt::WA_AcceptTouchEvents);
     viewport()->setCursor(Qt::OpenHandCursor);
-
-    // 复制成功后的轻提示
-    m_toast = new QLabel(viewport());
-    m_toast->setAttribute(Qt::WA_TransparentForMouseEvents);
-    m_toast->setStyleSheet(QStringLiteral(
-        "QLabel { background-color: rgba(30, 30, 30, 225); color: #ffffff;"
-        " border-radius: 6px; padding: 5px 12px; }"));
-    m_toast->hide();
-    m_toastTimer = new QTimer(this);
-    m_toastTimer->setSingleShot(true);
-    connect(m_toastTimer, &QTimer::timeout, m_toast, &QWidget::hide);
 }
 
 ImageView::~ImageView()
@@ -167,7 +156,7 @@ void ImageView::fitWindow()
 
     m_isFitImage = false;
     m_isFitWindow = true;
-
+    emit scaled(m_scal * 100.0);
 }
 
 void ImageView::fitImage()
@@ -177,6 +166,7 @@ void ImageView::fitImage()
     scale(1, 1);
     m_isFitImage = true;
     m_isFitWindow = false;
+    emit scaled(m_scal * 100.0);
 }
 
 void ImageView::RotateImage(const int &index)
@@ -501,7 +491,7 @@ void ImageView::copyText(const QString &text)
     QClipboard *clipboard = QGuiApplication::clipboard();
     if (clipboard) {
         clipboard->setText(text);
-        showCopyToast();
+        emit copyFeedback();
     }
 }
 
@@ -516,23 +506,6 @@ void ImageView::clearTextSelection()
     m_focusLine = -1;
     m_focusChar = 0;
     viewport()->update();
-}
-
-void ImageView::showCopyToast()
-{
-    if (!m_toast) {
-        return;
-    }
-    m_toast->setText(tr("已复制"));
-    m_toast->adjustSize();
-    const int x = qMax(8, (viewport()->width() - m_toast->width()) / 2);
-    const int y = qMax(8, viewport()->height() - m_toast->height() - 24);
-    m_toast->move(x, y);
-    m_toast->show();
-    m_toast->raise();
-    if (m_toastTimer) {
-        m_toastTimer->start(1200);
-    }
 }
 
 void ImageView::applyPanelCursor()
@@ -554,9 +527,10 @@ void ImageView::drawForeground(QPainter *painter, const QRectF &rect)
     painter->save();
     painter->setRenderHint(QPainter::Antialiasing, true);
 
-    const QColor selectionFill(0, 120, 255, 96);
-    const QColor hoverFill(0, 120, 255, 26);
-    const QColor hoverBorder(0, 120, 255, 180);
+    // 与界面主题一致的琥珀高亮
+    const QColor selectionFill(232, 164, 25, 64);
+    const QColor hoverFill(232, 164, 25, 30);
+    const QColor hoverBorder(232, 164, 25, 205);
 
     // 鼠标悬停的行给出浅色提示，说明该区域可点击复制
     if (m_hoverLine >= 0 && m_hoverLine < m_ocrLines.size()) {

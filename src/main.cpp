@@ -36,8 +36,6 @@
 #include <QDBusConnection>
 #endif
 
-#include "controlwidget.h"
-
 #ifdef Q_OS_LINUX
 //判断是否是wayland
 bool CheckWayland()
@@ -106,10 +104,9 @@ int main(int argc, char *argv[])
         }
 
         if (filePath.isEmpty() || !instance->openFile(filePath)) {
-            ControlWidget *widget = new ControlWidget();
-            widget->resize(800, 600);
-            widget->show();
-            moveToCenter(widget);
+            MainWindow *window = new MainWindow();
+            window->show();
+            moveToCenter(window);
         }
     } else {
         // 第二次运行此应用，
@@ -128,10 +125,9 @@ int main(int argc, char *argv[])
         return app.exec();
     }
 
-    ControlWidget *widget = new ControlWidget();
-    widget->resize(800, 600);
-    widget->show();
-    moveToCenter(widget);
+    MainWindow *window = new MainWindow();
+    window->show();
+    moveToCenter(window);
 #endif
 
     return app.exec();

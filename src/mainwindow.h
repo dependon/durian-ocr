@@ -37,6 +37,8 @@ public:
     bool openFile(const QString &filePaths);
 
     bool openImage(const QImage &image,const QString & name="");
+protected:
+    void changeEvent(QEvent *event) override;
 private:
     MainWidget *m_mainWidget{nullptr};
 };

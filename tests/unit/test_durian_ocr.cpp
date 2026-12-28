@@ -11,11 +11,15 @@
 #include <QElapsedTimer>
 #include <QFile>
 #include <QFileInfo>
+#include <QFrame>
 #include <QImage>
 #include <QKeyEvent>
+#include <QLabel>
 #include <QPlainTextEdit>
+#include <QPushButton>
 #include <QScopedPointer>
 #include <QScrollBar>
+#include <QStackedWidget>
 #include <QTemporaryDir>
 #include <QToolButton>
 #include <QWidget>
@@ -136,7 +140,10 @@ private slots:
     void testImageViewHoverAndBlankClick();
     void testImageViewZoomPanAndRotate();
 
+    void testEmptyStateLayoutAndLanguageSelector();
+    void testThemeSwitching();
     void testMainWidgetIntegration();
+    void testMainWidgetNoResultState();
 };
 
 void TestDurianOcr::initTestCase()
@@ -459,7 +466,7 @@ void TestDurianOcr::testMainWidgetIntegration()
     QTRY_VERIFY_WITH_TIMEOUT(imageView->ocrLines().size() >= 20, kOcrTimeoutMs);
 
     // 右侧结果区复制按钮应复制全部识别文字
-    QToolButton *copyButton = widget.findChild<QToolButton *>(QStringLiteral("Copy text"));
+    QPushButton *copyButton = widget.findChild<QPushButton *>(QStringLiteral("copyButton"));
     QVERIFY(copyButton != nullptr);
     QTRY_VERIFY_WITH_TIMEOUT(copyButton->isEnabled(), kOcrTimeoutMs);
 
@@ -468,6 +475,101 @@ void TestDurianOcr::testMainWidgetIntegration()
     }
     copyButton->click();
     QTRY_VERIFY_WITH_TIMEOUT(QGuiApplication::clipboard()->text().contains(QStringLiteral("根因分析")), 5000);
+
+    // 复制后应出现全局提示
+    QFrame *toast = widget.findChild<QFrame *>(QStringLiteral("toastFrame"));
+    QVERIFY(toast != nullptr);
+    QVERIFY(!toast->isHidden());
+}
+
+void TestDurianOcr::testEmptyStateLayoutAndLanguageSelector()
+{
+    MainWidget widget;
+    QVERIFY(!widget.isWorkspaceVisible());
+
+    QWidget *dropZone = widget.findChild<QWidget *>(QStringLiteral("dropZone"));
+    QVERIFY(dropZone != nullptr);
+    QVERIFY(!dropZone->isHidden());
+
+    QPushButton *emptyOpen = widget.findChild<QPushButton *>(QStringLiteral("emptyOpenButton"));
+    QVERIFY(emptyOpen != nullptr);
+    QPushButton *emptyPaste = widget.findChild<QPushButton *>(QStringLiteral("emptyPasteButton"));
+    QVERIFY(emptyPaste != nullptr);
+
+    QComboBox *languageBox = widget.findChild<QComboBox *>(QStringLiteral("languageComboBox"));
+    QVERIFY(languageBox != nullptr);
+    QCOMPARE(languageBox->count(), 3);
+    QVERIFY(languageBox->findText(QStringLiteral("简体中文")) >= 0);
+    QVERIFY(languageBox->findText(QStringLiteral("繁体中文")) >= 0);
+    QVERIFY(languageBox->findText(QStringLiteral("English")) >= 0);
+
+    // 空状态顶部标题栏不显示文件名，也不显示重复的打开按钮
+    QWidget *openInTitleBar = widget.findChild<QPushButton *>(QStringLiteral("openImageButton"));
+    QVERIFY(openInTitleBar != nullptr);
+    QVERIFY(openInTitleBar->isHidden());
+
+    // 无法加载的图片应保持空状态
+    QVERIFY(!widget.openImage(QStringLiteral("Z:/not/exist/image.png")));
+    QVERIFY(!widget.isWorkspaceVisible());
+}
+
+void TestDurianOcr::testThemeSwitching()
+{
+    MainWidget widget;
+    widget.setThemeMode(ThemeMode::Light, false);
+    QCOMPARE(widget.themeMode(), ThemeMode::Light);
+    QVERIFY(widget.styleSheet().contains(QStringLiteral("#F4F1EA")));
+    QVERIFY(widget.styleSheet().contains(QStringLiteral("#E8A419")));
+
+    QToolButton *themeButton = widget.findChild<QToolButton *>(QStringLiteral("themeButton"));
+    QVERIFY(themeButton != nullptr);
+    themeButton->click();
+    QCOMPARE(widget.themeMode(), ThemeMode::Dark);
+    QVERIFY(widget.styleSheet().contains(QStringLiteral("#151411")));
+    QVERIFY(widget.styleSheet().contains(QStringLiteral("#F2B63C")));
+
+    themeButton->click();
+    QCOMPARE(widget.themeMode(), ThemeMode::Light);
+    QVERIFY(widget.styleSheet().contains(QStringLiteral("#F4F1EA")));
+
+    // 深色模式下结果文本与卡片颜色应随主题变化
+    widget.setThemeMode(ThemeMode::Dark, false);
+    QVERIFY(widget.styleSheet().contains(QStringLiteral("#1D1B17")));
+    QVERIFY(widget.styleSheet().contains(QStringLiteral("#F3EFE6")));
+    widget.setThemeMode(ThemeMode::Light, false);
+}
+
+void TestDurianOcr::testMainWidgetNoResultState()
+{
+    MainWidget widget;
+
+    int resultCount = 0;
+    QObject::connect(&widget, &MainWidget::sigResult, &widget,
+                     [&resultCount](const QString &, const QVector<OcrTextLine> &) {
+                         ++resultCount;
+                     });
+
+    QImage blank(200, 120, QImage::Format_RGB32);
+    blank.fill(Qt::white);
+    widget.openImage(blank, QStringLiteral("blank.png"));
+    QVERIFY(widget.isWorkspaceVisible());
+
+    QTRY_VERIFY_WITH_TIMEOUT(resultCount >= 1, kOcrTimeoutMs);
+    QTest::qWait(100);
+
+    QStackedWidget *resultStack = widget.findChild<QStackedWidget *>(QStringLiteral("resultStack"));
+    QVERIFY(resultStack != nullptr);
+    QWidget *noResultPage = widget.findChild<QWidget *>(QStringLiteral("noResultPage"));
+    QVERIFY(noResultPage != nullptr);
+    QCOMPARE(resultStack->currentWidget(), noResultPage);
+
+    QPushButton *copyButton = widget.findChild<QPushButton *>(QStringLiteral("copyButton"));
+    QVERIFY(copyButton != nullptr);
+    QVERIFY(!copyButton->isEnabled());
+
+    QLabel *countChip = widget.findChild<QLabel *>(QStringLiteral("countChip"));
+    QVERIFY(countChip != nullptr);
+    QCOMPARE(countChip->text(), QStringLiteral("0 行"));
 }
 
 QTEST_MAIN(TestDurianOcr)

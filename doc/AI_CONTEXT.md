@@ -40,9 +40,13 @@ durian-ocr/
 ├── build_windows.bat           # Windows 一键构建：ncnn/opencv + 主程序 + windeployqt
 ├── src/
 │   ├── main.cpp                # 入口：平台差异（Linux DBus / Windows 直接启动）
-│   ├── mainwindow.*            # 主窗口
-│   ├── mainwidget.*            # 主界面：图片区 + 文本结果区 + 复制/导出/语言切换
-│   ├── view/imageview.*        # 图片视图：缩放、平移、旋转 + 可交互 OCR 文字层
+│   ├── mainwindow.*            # 无边框主窗口（1200×780，圆角/透明背景，窗口控制）
+│   ├── mainwidget.*            # 主界面：标题栏 + 空状态/工作区切页、加载/结果/无结果、复制/导出/语言/主题
+│   ├── titlebar.*              # 自绘标题栏：品牌/文件信息、主题切换、语言胶囊、打开图片、窗口控制
+│   ├── widgets.*               # Spinner、点阵画布、空状态拖放区、DropArt、骨架占位
+│   ├── theme.*                 # Light/Dark 设计 token、QSS 模板生成、QSettings(ui/theme) 持久化
+│   ├── icons.*                 # QPainter 单色线性图标（不依赖 SVG 图片插件）
+│   ├── view/imageview.*        # 图片视图：缩放、平移、旋转 + 可交互 OCR 文字层（琥珀高亮）
 │   ├── resulttextview.*        # 结果显示/选择/手势相关
 │   ├── paddleocr-ncnn/         # OCR 核心
 │   │   ├── paddleocr.*         # PaddleOCRApp 单例：模型/字典加载、语言切换、识别接口
@@ -129,7 +133,13 @@ Linux 下主程序还会编译 `src/service/` 的 D-Bus 适配代码并链接 `Q
    - `Ctrl+A` / `Ctrl+C` / `Esc`；
    - 悬停文本光标、空白恢复手型、点击空白取消选区；
    - 平移、缩放、旋转后清理文字层。
-8. `MainWidget` 集成：打开图片 → 后台识别 → 结果文本与文字层加载 → 切换简体中文 → 复制按钮复制全文。
+8. `MainWidget` / 界面：
+   - 打开图片 → 后台识别 → 加载态 → 结果文本/图上文字层加载 → 复制全文并显示 toast；
+   - 空状态布局（拖放区、打开/粘贴按钮、标题栏语言下拉 3 项、无图时隐藏打开按钮）；
+   - 浅色 / 深色主题切换（QSS 颜色 token 校验、结果文本/卡片颜色随主题变化）；
+   - 无结果状态（纯白图片 → 无结果页、0 行、复制禁用）。
+
+当前共 18 项测试（`Totals: 18 passed`）。
 
 运行方式（Windows）：
 
@@ -176,5 +186,6 @@ Linux AppImage 兼容性说明：
 - 跨平台代码要求：Windows 不编译 D-Bus 代码，Linux 需要链接 `Qt::DBus`；路径使用 Qt API / `/` 或 Qt 路径处理，不要硬编码 `/usr/share`。
 - 修改 OCR 相关接口时保持旧接口 `getRecogitionResult` 兼容；新功能优先使用 `OcrTextLine` 结构化结果。
 - 模型文件、字典、测试图片属于仓库资源，改动需谨慎并同步更新测试。
-- 界面设计稿：`doc/design/ui-redesign.html`（现状对照、设计 token、核心界面、空/加载/无结果状态、深色主题与 Qt 落地说明）。修改界面前先参照该稿的 token（暖纸底 `#F4F1EA`、卡片白、榴莲琥珀 `#E8A419`、墨色 `#221F1A`）。
+- 界面设计稿：`doc/design/ui-redesign.html`（现状对照、设计 token、浅色/深色核心界面、空/加载/无结果/复制 toast 状态与 Qt 落地说明）。修改界面前先参照该稿的 token（浅色：暖纸底 `#F4F1EA`、卡片白、描边 `#E7E1D5`、墨色 `#221F1A`、榴莲琥珀 `#E8A419`；深色：背景 `#151411`、卡片 `#1D1B17`、描边 `#322E27`、正文 `#F3EFE6`、琥珀 `#F2B63C`）。
+- 界面已按设计稿用 Qt Widgets + QSS 重做：无边框圆角窗口 + 自绘 48px 标题栏；内容区「原图卡片（缩放组/点阵画布/图上选字提示）+ 380px 结果卡片（标题、行数字数 chip、复制全文、导出、正文、状态脚）」；状态包含空状态拖放页、识别中（图片遮罩 + 结果骨架）、无结果页、窗口级复制 toast；浅色/深色共用同一结构，主题由 `theme.cpp` 的 token 生成 QSS，标题栏右侧主题按钮切换并用 `QSettings("ui/theme")` 持久化。`ImageView` 的文字层高亮为琥珀色，复制反馈通过 `ImageView::copyFeedback` 交给主窗口 toast。
 - 修改 CI 打包脚本后，建议在本地用 Docker 运行 `build_manylinux.sh` 或在 PR 上观察 `linux-appimage` job 验证（需要可访问 Docker Hub / GitHub / PyPI）。

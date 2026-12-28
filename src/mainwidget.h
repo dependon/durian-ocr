@@ -1,118 +1,163 @@
 #ifndef WIDGET_H
 #define WIDGET_H
 
+#include <QImage>
+#include <QPoint>
+#include <QRect>
+#include <QVector>
 #include <QWidget>
-#include <QToolButton>
-#include <QPlainTextEdit>
-#include <QLabel>
-//#include <QGuiApplicationHelper>
-#include <QStackedWidget>
-#include <QFrame>
 
-#include <QMutex>
+#include <atomic>
 
-#include <QToolButton>
-#include <QComboBox>
-
-#include "resulttextview.h"
-
-#include "textloadwidget.h"
+#include "theme.h"
 #include "paddleocr-ncnn/paddleocr.h"
 
-class Frame;
-class QThread;
-class QGridLayout;
-class QHBoxLayout;
-class ImageView;
-class loadingWidget;
+class QComboBox;
+class QFrame;
+class QLabel;
+class QPushButton;
 class QShortcut;
-
-enum ColorType {
-    DarkType,
-    LightType
-};
+class QSplitter;
+class QStackedWidget;
+class QThread;
+class QTimer;
+class QToolButton;
+class CanvasPanel;
+class DropZoneWidget;
+class ImageView;
+class ResultTextView;
+class SkeletonWidget;
+class Spinner;
+class TitleBar;
 
 class MainWidget : public QWidget
 {
     Q_OBJECT
-
 public:
     explicit MainWidget(QWidget *parent = nullptr);
-    ~MainWidget();
-
-    void setupUi(QWidget *Widget);
-    void setupConnect();
-    void retranslateUi(QWidget *Widget);
-
-    void createLoadingUi();
-    void deleteLoadingUi();
-    void loadingUi();
-    //初始化快捷键
-    void initShortcut();
+    ~MainWidget() override;
 
     bool openImage(const QString &path);
-    void openImage(const QImage &img, const QString &name = "");
+    void openImage(const QImage &img, const QString &name = QString());
 
     void loadHtml(const QString &html);
     void loadString(const QString &string);
     void resultEmpty();
 
-    //缩放显示label
-    void initScaleLabel();
-protected:
-    void resizeEvent(QResizeEvent *event);
-    void paintEvent(QPaintEvent *event);
-private slots:
-    void setIcons(ColorType themeType);
+    ThemeMode themeMode() const { return m_theme; }
+    void setThemeMode(ThemeMode mode, bool save = true);
+    void toggleTheme();
 
+    void pasteFromClipboard();
+    void showCopyToast(const QString &text = QString());
+    void setMaximized(bool maximized);
+    bool isWorkspaceVisible() const;
+
+signals:
+    void sigResult(const QString &, const QVector<OcrTextLine> &lines);
+    void sigInternalResult(quint64 id, const QString &text, const QVector<OcrTextLine> &lines, int elapsedMs);
+    void minimizeRequested();
+    void maximizeToggleRequested();
+    void closeRequested();
+    void themeChanged(ThemeMode mode);
+
+protected:
+    void keyPressEvent(QKeyEvent *event) override;
+    void dragEnterEvent(QDragEnterEvent *event) override;
+    void dropEvent(QDropEvent *event) override;
+    void resizeEvent(QResizeEvent *event) override;
+    bool eventFilter(QObject *watched, QEvent *event) override;
+
+private slots:
+    void handleInternalResult(quint64 id, const QString &text, const QVector<OcrTextLine> &lines, int elapsedMs);
     void slotCopy();
     void slotExport();
-    void onCurrentTextChanged(const QString & text);
+    void onCurrentTextChanged(const QString &text);
+    void chooseImageFile();
 
-//    void change()
 private:
-    QGridLayout *m_mainGridLayout{nullptr};
-    QHBoxLayout *m_horizontalLayout{nullptr};
-    ResultTextView *m_plainTextEdit{nullptr};
-    QHBoxLayout *m_buttonHorizontalLayout{nullptr};
-    QHBoxLayout *m_tipHorizontalLayout{nullptr};
-    QLabel *m_tiplabel{nullptr};
-    QToolButton *m_copyBtn{nullptr};
-    QToolButton *m_exportBtn{nullptr};
-    QToolButton *m_changeLauguageBtn{nullptr};
-    QComboBox *m_changeLauguageBox{nullptr};
+    void setupUi();
+    void setupConnections();
+    void applyTheme(ThemeMode mode);
+    void refreshIcons();
+    void showEmptyPage();
+    void setResultLoadingState();
+    void setResultEmptyState();
+    void setResultTextState(const QString &text, const QVector<OcrTextLine> &lines, int elapsedMs);
+    void startWorker(const QImage &image, quint64 requestId);
+    void updateStatus(const QString &state, const QString &statusText, const QString &modelText);
+    void updateToastPosition();
+    void updateLanguageLabel();
+    void updateCanvasChip();
+    void fitImageToView();
+    QString languageDisplayName(PaddleOCRApp::Languages lang) const;
+    int cursorForEdges(int edges) const;
+    void stopLoadingAnimations();
+
+    TitleBar *m_titleBar{nullptr};
+    QStackedWidget *m_pages{nullptr};
+    QWidget *m_emptyPage{nullptr};
+    QWidget *m_workspacePage{nullptr};
+    DropZoneWidget *m_dropZone{nullptr};
+
+    QSplitter *m_splitter{nullptr};
+    QFrame *m_canvasCard{nullptr};
+    QFrame *m_resultCard{nullptr};
+
+    CanvasPanel *m_canvasPanel{nullptr};
     ImageView *m_imageview{nullptr};
+    QLabel *m_canvasMeta{nullptr};
+    QLabel *m_zoomLabel{nullptr};
+    QToolButton *m_zoomOutBtn{nullptr};
+    QToolButton *m_zoomInBtn{nullptr};
+    QToolButton *m_fitButton{nullptr};
 
-    QHBoxLayout *m_frameLayout{nullptr};
-    QFrame *m_frame{nullptr};
+    QLabel *m_countChip{nullptr};
+    QPushButton *m_copyBtn{nullptr};
+    QToolButton *m_exportBtn{nullptr};
+    QStackedWidget *m_resultStack{nullptr};
+    QWidget *m_loadingPage{nullptr};
+    QWidget *m_noResultPage{nullptr};
+    ResultTextView *m_plainTextEdit{nullptr};
+    Spinner *m_resultSpinner{nullptr};
+    SkeletonWidget *m_skeleton{nullptr};
+    QLabel *m_statusDot{nullptr};
+    QLabel *m_statusLabel{nullptr};
+    QLabel *m_modelLabel{nullptr};
+    QPushButton *m_reselectBtn{nullptr};
 
-    QHBoxLayout *m_frameStackLayout{nullptr};
-    Frame *m_frameStack{nullptr};
-
-    QLabel *m_tipIconLabel{nullptr};
-//    QHorizontalLine *m_line{nullptr};
-
-    QString m_imgName;  //当前图片绝对路径
-    QWidget *m_pwidget{nullptr};
-    TextLoadWidget *m_loadingWidget{nullptr};
-    QLabel *m_loadingTip{nullptr};
-
-    bool m_isLoading{false};
+    QFrame *m_toast{nullptr};
+    QLabel *m_toastTick{nullptr};
+    QLabel *m_toastText{nullptr};
+    QTimer *m_toastTimer{nullptr};
 
     QThread *m_loadImagethread{nullptr};
-    QMutex m_mutex;
-    QString m_result;
+    std::atomic<int> m_isEndThread{1};
+    quint64 m_requestId = 0;
+    bool m_ocrRunning = false;
+    bool m_hasPending = false;
+    QImage m_pendingImage;
+    QString m_pendingName;
+    quint64 m_pendingId = 0;
 
-    QStackedWidget *m_resultWidget{nullptr};
-    QLabel *m_noResult{nullptr};
-    loadingWidget *m_loadingOcr{nullptr};
+    QImage m_sourceImage;
+    QString m_imgName;
+    bool m_hasImage = false;
+    bool m_isLoading = false;
+    bool m_splitterInitialized = false;
+    int m_chipLineCount = -1;
+
+    ThemeMode m_theme = ThemeMode::Light;
+
     QShortcut *m_scAddView = nullptr;
     QShortcut *m_scReduceView = nullptr;
 
-    int m_isEndThread = 1;
-signals:
-    void sigResult(const QString &, const QVector<OcrTextLine> &lines);
-
+    // 无边框窗口边缘缩放
+    bool m_resizing = false;
+    int m_resizeEdges = 0;
+    QRect m_resizeStartGeo;
+    QPoint m_resizeStartGlobal;
+    bool m_cursorOnEdge = false;
 };
 
 #endif // WIDGET_H

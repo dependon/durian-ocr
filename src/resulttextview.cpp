@@ -19,29 +19,33 @@ static QPoint mouseEventPos(const QMouseEvent *e)
 }
 
 ResultTextView::ResultTextView(QWidget *parent)
-    : m_Menu(nullptr), m_actCopy(nullptr), m_actCut(nullptr), m_actSelectAll(nullptr)
+    : QPlainTextEdit(parent)
+    , m_Menu(nullptr)
+    , m_actCopy(nullptr)
+    , m_actCut(nullptr)
+    , m_actPaste(nullptr)
+    , m_actSelectAll(nullptr)
 {
-    Q_UNUSED(parent)
     //鼠标滑动事件接入
 //    QScroller::grabGesture(this->viewport(), QScroller::ScrollerGestureType::TouchGesture);
 //    QScroller::grabGesture(this->viewport(), QScroller::TouchGesture);
     viewport()->setCursor(Qt::IBeamCursor);
     m_Menu = new QMenu(this);
     m_actCopy = new QAction(this);
-    m_actCopy->setText(tr("Copy"));
+    m_actCopy->setText(tr("复制"));
     m_actCut = new QAction(this);
-    m_actCut->setText(tr("Cut"));
+    m_actCut->setText(tr("剪切"));
 
     m_actSelectAll = new QAction(this);
-    m_actSelectAll->setText(tr("Select All"));
+    m_actSelectAll->setText(tr("全选"));
     m_actPaste = new QAction(this);
-    m_actPaste->setText(tr("Paste"));
+    m_actPaste->setText(tr("粘贴"));
 
     m_Menu->addAction(m_actSelectAll);
     m_Menu->addAction(m_actCopy);
     m_Menu->addAction(m_actCut);
     m_Menu->addAction(m_actPaste);
-    this->setLineWidth(6);
+    this->setLineWidth(0);
 
     connect(m_actSelectAll, &QAction::triggered, this, [ = ]() {
         emit this->selectAll();
@@ -91,7 +95,6 @@ void ResultTextView::contextMenuEvent(QContextMenuEvent *e)
 void ResultTextView::resizeEvent(QResizeEvent *event)
 {
     emit sigChangeSize();
-    this->viewport()->setFixedWidth(this->width() - 15);
     QPlainTextEdit::resizeEvent(event);
 }
 

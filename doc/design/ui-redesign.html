@@ -599,7 +599,7 @@
           </div>
         </div>
         <div class="sw-group">
-          <div class="sw-group-label">DARK · 深色（阶段二可选）</div>
+          <div class="sw-group-label">DARK · 深色（与浅色同时支持）</div>
           <div class="swatches">
             <div class="sw"><div class="chip" style="background:#151411"></div><div class="meta"><b>背景</b><span>#151411</span></div></div>
             <div class="sw"><div class="chip" style="background:#1D1B17;border-bottom:1px solid #322E27"></div><div class="meta"><b>卡片</b><span>#1D1B17</span></div></div>
@@ -658,7 +658,7 @@
         <div class="sec-index">02 · Core screen</div>
         <h2 class="sec-title">核心界面：识别完成态</h2>
       </div>
-      <p class="sec-desc">窗口改为 1200 × 780。顶部是 48px 自绘标题栏；内容区为「原图卡片 + 380px 结果卡片」双栏。所有操作回到它作用的对象旁边：缩放属于原图，复制 / 导出属于结果。</p>
+      <p class="sec-desc">窗口改为 1200 × 780。顶部是 48px 自绘标题栏（含主题切换）；内容区为「原图卡片 + 380px 结果卡片」双栏。所有操作回到它作用的对象旁边：缩放属于原图，复制 / 导出属于结果。浅色与深色共用同一结构，仅切换 token。</p>
     </div>
 
     <div class="stage">
@@ -759,6 +759,20 @@
         <b>卡片</b><span>圆角 16 + 1px 描边</span>
       </div>
     </div>
+
+    <div class="stage" style="margin-top:22px">
+      <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap; margin-bottom:14px">
+        <span class="sec-index" style="font-size:11px">02B · DARK THEME</span>
+        <b style="font-size:14px">同一结构，切换深色 token</b>
+        <span style="font-size:12px; color:var(--doc-ink-2)">背景 #151411 · 卡片 #1D1B17 · 描边 #322E27 · 琥珀 #F2B63C</span>
+      </div>
+      <div class="artboard autofit" id="dark-main-artboard" data-h="780"></div>
+      <div class="caption-row">
+        <b>深色主题</b><span>标题栏 / 卡片 / 画布 / 结果区全部跟随 token</span><span class="sep"></span>
+        <b>状态色</b><span>成功 #58C592 · 危险 #E0625A</span><span class="sep"></span>
+        <b>切换</b><span>标题栏右侧按钮，持久化到 ui/theme</span>
+      </div>
+    </div>
   </section>
 
   <!-- ===================== STATES ===================== -->
@@ -768,7 +782,7 @@
         <div class="sec-index">03 · States</div>
         <h2 class="sec-title">关键状态与主题</h2>
       </div>
-      <p class="sec-desc">把原本“只有一张图”的界面补成完整状态机：首次启动 / 拖入、识别中、无文字、复制反馈，以及可选的深色主题。图中均为同一套组件与 token 的实际渲染（50% 展示）。</p>
+      <p class="sec-desc">浅色与深色都按同一套结构、各自 token 渲染。四张小图展示完整状态机：首次启动 / 拖入、识别中、无文字、复制反馈（50% 展示）。</p>
     </div>
 
     <div class="states-grid">
@@ -960,22 +974,14 @@
         <figcaption style="font-size:11.5px;color:var(--doc-ink-2);margin-top:10px;line-height:1.65">无文字时保留原图，结果区给出原因提示和「重新选择图片」按钮，避免用户误以为程序卡死或崩溃。</figcaption>
       </figure>
 
-      <!-- Dark theme -->
+      <!-- Copy toast -->
       <figure class="state-fig">
-        <div class="state-label"><span class="tag">D</span><b>深色主题 · 可选</b><span class="desc">同一套结构，仅替换 token</span></div>
-        <div class="artboard mini" id="dark-artboard"></div>
-        <figcaption style="font-size:11.5px;color:var(--doc-ink-2);margin-top:10px;line-height:1.65">深色下保留同一套层级关系：背景 #151411、卡片 #1D1B17，琥珀强调色提亮为 #F2B63C；图片与文字高亮保持足够对比。</figcaption>
+        <div class="state-label"><span class="tag">D</span><b>复制反馈 · toast</b><span class="desc">复制全文 / 图上选字共用</span></div>
+        <div class="artboard mini" id="toast-artboard"></div>
+        <figcaption style="font-size:11.5px;color:var(--doc-ink-2);margin-top:10px;line-height:1.65">点击「复制全文」或在图片上选中文字复制后，窗口底部居中显示深色胶囊提示 1.8s；浅色 / 深色主题共用同一反馈。</figcaption>
       </figure>
     </div>
 
-    <div class="stage" style="margin-top:26px; padding:22px 26px; display:flex; gap:18px; align-items:center; flex-wrap:wrap; border-radius:18px">
-      <div style="display:flex;align-items:center;gap:12px">
-        <span style="font-size:11px;font-weight:700;letter-spacing:.12em;color:var(--doc-accent)">E</span>
-        <b style="font-size:13px">复制反馈</b>
-        <span style="font-size:12px;color:var(--doc-ink-2)">点击「复制全文」或图上选中复制后，在窗口底部居中显示 1.8s 深色胶囊 toast</span>
-      </div>
-      <div class="toast" style="position:static;transform:none;margin-left:auto"><span class="tick"><svg class="ico"><use href="#i-check"/></svg></span>已复制到剪贴板</div>
-    </div>
   </section>
 
   <!-- ===================== IMPLEMENTATION ===================== -->
@@ -985,7 +991,7 @@
         <div class="sec-index">04 · Implementation</div>
         <h2 class="sec-title">落地说明（Qt Widgets）</h2>
       </div>
-      <p class="sec-desc">设计稿按现有 Qt Widgets 架构设计，不引入新框架。推荐先落地浅色内容区与状态，再决定是否启用自绘标题栏与深色主题。</p>
+      <p class="sec-desc">设计稿按现有 Qt Widgets 架构设计，不引入新框架。浅色 / 深色双主题共用同一套布局与组件，标题栏右侧一键切换并写入 QSettings（ui/theme）；自绘标题栏、空状态与各结果状态一并落地。</p>
     </div>
 
     <div class="impl-grid">
@@ -995,11 +1001,11 @@
           <thead><tr><th>区域</th><th>现状</th><th>新设计</th></tr></thead>
           <tbody>
             <tr><td>窗口</td><td class="was">840 × 550，最小 840 × 550，系统标题栏，无品牌</td><td>1200 × 780，最小 960 × 640；48px 自绘标题栏（拖动、双击最大化、边缘缩放、三键窗口控制）。若想降低风险，可先保留系统标题栏，只落地内容区样式。</td></tr>
-            <tr><td>顶部</td><td class="was">无</td><td>品牌标记 + 文件名/尺寸；右侧语言胶囊、打开图片、窗口控制。语言切换与打开入口固定在顶部，不再挤在底部。</td></tr>
+            <tr><td>顶部</td><td class="was">无</td><td>品牌标记 + 文件名/尺寸；右侧主题切换、语言胶囊、打开图片、窗口控制。语言切换与打开入口固定在顶部，不再挤在底部。</td></tr>
             <tr><td>原图卡</td><td class="was">图片直接铺在窗口左半区；提示文字在底部；仅有 Ctrl +/- 快捷键，无可见缩放控件</td><td>独立白卡：头部 = 「原图」+ 文件信息 + 缩放组（− / 百分比 / ＋ / 适应）；画布 = 暖纸点阵底；底部浮层 chip 展示识别行数与「图上可选中复制」提示。</td></tr>
             <tr><td>结果卡</td><td class="was">默认 220px、最大 440px；无标题/统计；复制导出在窗口底部</td><td>380px 宽（可拖 320–560）；头部 = 标题 + 行/字数 chip + 琥珀「复制全文」+ 导出图标按钮；正文 13.5 / 23.5 行高；底部状态栏显示耗时与模型。</td></tr>
             <tr><td>启动 / 空态</td><td class="was">无图时弹 <code>ControlWidget</code>：800 × 600 空白 + 全宽英文 <code>open Image</code> 按钮</td><td>取消独立空白启动窗，无图时主窗口直接显示空状态：全宽虚线拖放区、插画、中文标题、打开图片 / 粘贴截图按钮、本地识别隐私说明。</td></tr>
-            <tr><td>反馈 / 状态</td><td class="was">加载提示硬编码定位；无结果只是灰字；复制无 toast；无深色主题</td><td>加载 = 图片轻遮罩 + 结果骨架 + 禁用按钮；无结果 = 原因说明 + 重新选择；复制 = 底部胶囊 toast 1.8s；深色主题按 token 切换（阶段二）。</td></tr>
+            <tr><td>反馈 / 状态</td><td class="was">加载提示硬编码定位；无结果只是灰字；复制无 toast；无深色主题</td><td>加载 = 图片轻遮罩 + 结果骨架 + 禁用按钮；无结果 = 原因说明 + 重新选择；复制 = 底部胶囊 toast 1.8s；浅色 / 深色主题即时切换并持久化，画布、卡片、文字与图标全部跟随 token。</td></tr>
           </tbody>
         </table>
       </div>
@@ -1008,8 +1014,8 @@
         <h3>样式与代码建议</h3>
         <ul>
           <li>在 <code>src/mainwidget.cpp</code> 重构 <code>setupUi()</code>：把原底部按钮条拆到标题栏 / 原图头部 / 结果头部；移除零散的 <code>setPalette</code> 与 <code>setIcons()</code> 黑白分支，改为集中 QSS + 主题 token。</li>
-          <li>QSS 没有 CSS 变量：用一组 <code>const char*</code> 颜色常量（或启动时模板替换）生成样式表，保证浅 / 深主题只有一份结构。</li>
-          <li><code>src/view/imageview.cpp</code> 的文字层高亮从蓝色改为琥珀：hover 描边 <code>#E8A419</code>、选区填充 <code>rgba(232,164,25,.16)</code>；底部复制 toast 样式与结果卡一致。</li>
+          <li>主题 token 集中在 <code>src/theme.cpp</code>（Light / Dark 两套），QSS 用 <code>@bg</code> / <code>@accent</code> 模板替换生成；<code>TitleBar</code> 的主题按钮调用 <code>MainWidget::toggleTheme()</code>，标题栏、卡片、图标与画布文字高亮全部跟随切换，并写入 <code>QSettings("ui/theme")</code>。</li>
+          <li><code>src/view/imageview.cpp</code> 的文字层高亮从蓝色改为琥珀：hover 描边 <code>#E8A419</code>、选区填充 <code>rgba(232,164,25,.25)</code>；复制反馈由窗口级 toast 统一展示。</li>
           <li><code>QSplitter</code> 把手宽度 0 改为 10px 的可交互间隔（仅 hover 时显示抓取点），结果卡默认 380、范围 320–560。</li>
           <li><code>src/controlwidget.cpp</code> 的空白启动页可以废弃，也可以保留为兼容入口；建议 <code>main.cpp</code> 无参数时直接显示主窗口的空状态。</li>
         </ul>
@@ -1028,47 +1034,58 @@
     </div>
   </section>
 
-  <div class="doc-footer">榴莲 OCR · 界面重设计稿 v1.0 · 2026-12-28 · 确认方向后可继续输出 Qt QSS 与页面重构实现</div>
+  <div class="doc-footer">榴莲 OCR · 界面重设计稿 v1.1 · 2026-12-28 · 浅色 / 深色双主题与关键状态已同步落地（Qt Widgets + QSS）</div>
 </div>
 
 <script>
-  function layoutArtboards() {
-    document.querySelectorAll('.artboard').forEach(function (board) {
-      var win = board.querySelector(':scope > .window');
-      if (!win) return;
-      if (board.id === 'dark-artboard') return; // populated after clone
-      var w = board.clientWidth || 1;
-      var scale = w / 1200;
-      win.style.transform = 'scale(' + scale + ')';
-      var h = board.dataset.h ? parseFloat(board.dataset.h) : 780;
-      board.style.height = (h * scale) + 'px';
-    });
-  }
-
-  function initDarkPreview() {
-    var source = document.getElementById('main-window');
-    var board = document.getElementById('dark-artboard');
-    if (!source || !board) return;
-    board.innerHTML = '';
-    var clone = source.cloneNode(true);
-    clone.removeAttribute('id');
-    clone.classList.add('dark');
-    board.appendChild(clone);
+  function scaleBoard(board) {
+    var win = board.querySelector(':scope > .window');
+    if (!win) return;
     var w = board.clientWidth || 1;
     var scale = w / 1200;
-    clone.style.transform = 'scale(' + scale + ')';
-    board.style.height = (780 * scale) + 'px';
+    win.style.transform = 'scale(' + scale + ')';
+    var h = board.dataset.h ? parseFloat(board.dataset.h) : 780;
+    board.style.height = (h * scale) + 'px';
+  }
+
+  function buildClones() {
+    if (window.__built) return;
+    var source = document.getElementById('main-window');
+    if (source) {
+      var darkBoard = document.getElementById('dark-main-artboard');
+      if (darkBoard) {
+        darkBoard.innerHTML = '';
+        var d = source.cloneNode(true);
+        d.removeAttribute('id');
+        d.classList.add('dark');
+        darkBoard.appendChild(d);
+      }
+      var toastBoard = document.getElementById('toast-artboard');
+      if (toastBoard) {
+        toastBoard.innerHTML = '';
+        var t = source.cloneNode(true);
+        t.removeAttribute('id');
+        var toast = document.createElement('div');
+        toast.className = 'toast';
+        toast.innerHTML = '<span class="tick"><svg class="ico"><use href="#i-check"/></svg></span>已复制到剪贴板';
+        t.appendChild(toast);
+        toastBoard.appendChild(t);
+      }
+    }
+    window.__built = true;
   }
 
   function layoutAll() {
-    layoutArtboards();
-    initDarkPreview();
+    buildClones();
+    document.querySelectorAll('.artboard').forEach(scaleBoard);
   }
 
   window.addEventListener('load', layoutAll);
   window.addEventListener('resize', function () {
     clearTimeout(window.__layoutTimer);
-    window.__layoutTimer = setTimeout(layoutAll, 80);
+    window.__layoutTimer = setTimeout(function () {
+      document.querySelectorAll('.artboard').forEach(scaleBoard);
+    }, 80);
   });
 </script>
 </body>
