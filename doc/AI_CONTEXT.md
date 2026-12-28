@@ -153,7 +153,7 @@ xvfb-run -a ctest --test-dir build --output-on-failure
 
 | Job | 运行环境 | 作用 | 产物 |
 |---|---|---|---|
-| `windows` | `windows-latest` | 安装 Qt 6.8.3 → `build_windows.bat` 构建（含 3rdparty）→ 运行 `ctest` → 打包 | `durian-ocr-windows-x64.zip`（`build_win/bin` 全量，含 Qt 运行库与模型） |
+| `windows` | `windows-2022` | 安装 Qt 6.8.3 → `build_windows.bat` 构建（含 3rdparty）→ 运行 `ctest` → 打包 | `durian-ocr-windows-x64.zip`（`build_win/bin` 全量，含 Qt 运行库与模型） |
 | `linux-test` | `ubuntu-22.04` | apt 安装 Qt5 → 编译 3rdparty → 构建 `durian-ocr-tests` → `xvfb-run ctest` | 无（仅测试门禁） |
 | `linux-appimage` | `ubuntu-22.04` + Docker `quay.io/pypa/manylinux2014_x86_64` | 在 glibc 2.17 容器内编译 Qt 5.15.2 + 3rdparty + 主程序，组装 AppDir 并校验 GLIBC 符号 ≤ 2.17，用自包含 `appimagetool` 生成 AppImage | `durian-ocr-linux-x86_64.AppImage` |
 | `release` | tag `v*` 时 | 下载上述两个产物并发布 GitHub Release | release assets |
@@ -176,4 +176,5 @@ Linux AppImage 兼容性说明：
 - 跨平台代码要求：Windows 不编译 D-Bus 代码，Linux 需要链接 `Qt::DBus`；路径使用 Qt API / `/` 或 Qt 路径处理，不要硬编码 `/usr/share`。
 - 修改 OCR 相关接口时保持旧接口 `getRecogitionResult` 兼容；新功能优先使用 `OcrTextLine` 结构化结果。
 - 模型文件、字典、测试图片属于仓库资源，改动需谨慎并同步更新测试。
+- 界面设计稿：`doc/design/ui-redesign.html`（现状对照、设计 token、核心界面、空/加载/无结果状态、深色主题与 Qt 落地说明）。修改界面前先参照该稿的 token（暖纸底 `#F4F1EA`、卡片白、榴莲琥珀 `#E8A419`、墨色 `#221F1A`）。
 - 修改 CI 打包脚本后，建议在本地用 Docker 运行 `build_manylinux.sh` 或在 PR 上观察 `linux-appimage` job 验证（需要可访问 Docker Hub / GitHub / PyPI）。
