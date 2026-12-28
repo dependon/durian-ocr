@@ -58,7 +58,7 @@ yum install -y epel-release || true
 yum install -y \
     pkgconfig make patch which file squashfs-tools \
     mesa-libGL-devel mesa-libEGL-devel \
-    libX11-devel libX11-xcb libXext-devel libXrender-devel libXi-devel \
+    libX11-devel libXext-devel libXrender-devel libXi-devel \
     libSM libICE \
     libXcursor-devel libXrandr-devel libXfixes-devel \
     libXinerama-devel libXcomposite-devel libXdamage-devel \
