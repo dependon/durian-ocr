@@ -66,10 +66,15 @@ PaddleOCRApp::Languages PaddleOCRApp::getSystemLang()
         return lang == Languages::UNKNOWN ? Languages::ENG : lang;
     }
 
-    //兜底：按区域设置判断
+    //兜底：按区域设置判断（Qt6 用 territory()，Qt5 只有 country()）
     const QLocale locale = QLocale::system();
     if (locale.language() == QLocale::Chinese) {
-        if (locale.territory() == QLocale::China || locale.territory() == QLocale::Singapore) {
+#if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
+        const QLocale::Country country = locale.territory();
+#else
+        const QLocale::Country country = locale.country();
+#endif
+        if (country == QLocale::China || country == QLocale::Singapore) {
             return Languages::CHI_SIM;
         } else {
             return Languages::CHI_TRA;

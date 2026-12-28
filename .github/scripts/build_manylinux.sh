@@ -11,8 +11,12 @@ set -euxo pipefail
 # Prefer a devtoolset/gcc-toolset compiler when the image provides one.
 for enable_script in /opt/rh/devtoolset-*/enable /opt/rh/gcc-toolset-*/enable; do
     if [ -f "$enable_script" ]; then
+        # The enable scripts reference optional variables such as MANPATH and
+        # break under `set -u`, so temporarily disable it while sourcing.
+        set +u
         # shellcheck disable=SC1090
         source "$enable_script"
+        set -u
         break
     fi
 done
