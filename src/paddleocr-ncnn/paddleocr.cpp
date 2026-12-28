@@ -22,8 +22,11 @@
 #include "paddleocr.h"
 #include "details.h"
 
+#include <QCoreApplication>
+#include <QDir>
 #include <QLocale>
 #include <QFile>
+#include <QFileInfo>
 #include <QTextStream>
 #include <QtDebug>
 
@@ -37,15 +40,36 @@ PaddleOCRApp *PaddleOCRApp::instance()
     return &ocrInterface;
 }
 
+//根据区域代码判断语言，例如 zh-Hans-CN / zh_CN / zh-Hant-TW / zh_TW
+static PaddleOCRApp::Languages languageFromLocaleName(const QString &name)
+{
+    const QString lower = name.toLower();
+    if (!lower.startsWith("zh"))
+        return PaddleOCRApp::UNKNOWN;
+    if (lower.contains("hant") || lower.contains("cht")
+            || lower.contains("-tw") || lower.contains("_tw")
+            || lower.contains("-hk") || lower.contains("_hk")
+            || lower.contains("-mo") || lower.contains("_mo"))
+        return PaddleOCRApp::CHI_TRA;
+    return PaddleOCRApp::CHI_SIM;
+}
+
 //获取系统当前的语言
 //当前策略：中文环境下，简体环境使用简体中文+英文模型，其余环境使用繁体模型；非中文环境下使用英文增强模型
 PaddleOCRApp::Languages PaddleOCRApp::getSystemLang()
 {
-    QLocale locale;
-    if (locale.language() == QLocale::Language::Chinese) {
-        //查询当前国别代码
-        QLocale::Country t_countryId = locale.country();
-        if (t_countryId == QLocale::Country::China) {
+    //优先按系统界面语言判断：Windows 下 uiLanguages 来自系统 UI 语言，
+    //不受 LANG / LC_ALL 等环境变量影响（这些变量可能被终端或启动器设置为 en_US）
+    const QStringList uiLanguages = QLocale::system().uiLanguages();
+    if (!uiLanguages.isEmpty()) {
+        const Languages lang = languageFromLocaleName(uiLanguages.first());
+        return lang == Languages::UNKNOWN ? Languages::ENG : lang;
+    }
+
+    //兜底：按区域设置判断
+    const QLocale locale = QLocale::system();
+    if (locale.language() == QLocale::Chinese) {
+        if (locale.territory() == QLocale::China || locale.territory() == QLocale::Singapore) {
             return Languages::CHI_SIM;
         } else {
             return Languages::CHI_TRA;
@@ -55,23 +79,32 @@ PaddleOCRApp::Languages PaddleOCRApp::getSystemLang()
     }
 }
 
-//获取模型根目录路径
-//查找顺序：build目录(assets/model/) -> 系统安装路径(/usr/share/durian-ocr/model/)
-//注意：路径是相对于当前工作目录(CWD)解析的，CMake会把模型复制到与可执行文件同级的assets/model/下，
-//因此运行时CWD应与可执行文件所在目录一致(例如在build/src/下运行)
-QString getModelRootPath()
+//获取模型根目录路径（跨平台）
+//查找顺序：可执行文件同级 assets/model -> 可执行文件同级 model -> 当前工作目录 assets/model
+//          -> 安装目录 share/durian-ocr/model -> Linux 系统路径 /usr/share/durian-ocr/model
+QString durianModelRootPath()
 {
 #ifdef IN_TEST
     return QStandardPaths::writableLocation(QStandardPaths::PicturesLocation) + "/ocr_test/testResource/";
 #else
-    //build目录：模型由CMake复制到与可执行文件同级的assets/model/下
-    const QString buildPath("assets/model/");
-    if (QFile::exists(buildPath + "det.bin")) {
-        return buildPath;
+    const QString appDir = QCoreApplication::applicationDirPath();
+    QStringList candidates;
+    candidates << appDir + "/assets/model"
+               << appDir + "/model"
+               << QDir::currentPath() + "/assets/model"
+               << QDir::currentPath() + "/../assets/model"
+               << appDir + "/../share/durian-ocr/model";
+#ifdef Q_OS_UNIX
+    candidates << QStringLiteral("/usr/share/durian-ocr/model");
+#endif
+    for (const QString &dir : candidates) {
+        const QString normalized = QDir(dir).absolutePath() + "/";
+        if (QFileInfo::exists(normalized + "det.bin")) {
+            return normalized;
+        }
     }
-
-    //系统安装路径
-    return QStringLiteral("/usr/share/durian-ocr/model/");
+    // 找不到时返回第一个候选路径，让 ncnn 报出明确的文件名
+    return QDir(candidates.first()).absolutePath() + "/";
 #endif
 }
 
@@ -82,7 +115,7 @@ PaddleOCRApp::PaddleOCRApp()
 
     //初始化识别模型路径
     //检测模型是全语种通用，不需要初始化
-    QString rootPath = getModelRootPath();
+    QString rootPath = durianModelRootPath();
     QString paramPath;  //模型结构文件路径
     QString binPath;    //权重文件路径
     QString dictPath;   //字典文件路径
@@ -168,7 +201,7 @@ void PaddleOCRApp::setLanguages(PaddleOCRApp::Languages data)
 
     //初始化识别模型路径
     //检测模型是全语种通用，不需要初始化
-    QString rootPath = getModelRootPath();
+    QString rootPath = durianModelRootPath();
     QString paramPath;  //模型结构文件路径
     QString binPath;    //权重文件路径
     QString dictPath;   //字典文件路径

@@ -25,8 +25,15 @@
 //#include <DWidgetUtil>
 #include <QDebug>
 #include <QApplication>
+#include <QGuiApplication>
 #include <QScreen>
-#include <QDesktopWidget>
+
+static void moveToCenter(QWidget *win)
+{
+    if (QScreen *screen = QGuiApplication::primaryScreen()) {
+        win->move(screen->availableGeometry().center() - win->rect().center());
+    }
+}
 
 static OcrApplication * ocrApp =nullptr;
 OcrApplication *OcrApplication::instance()
@@ -55,7 +62,7 @@ bool OcrApplication::openFile(QString filePath)
             //第一次启动才居中
             if (m_loadingCount == 0) {
 //                Dtk::Widget::moveToCenter(win);
-                win->move(qApp->desktop()->screen()->rect().center() - win->rect().center());
+                moveToCenter(win);
                 m_loadingCount++;
             }
         }
@@ -78,7 +85,7 @@ void OcrApplication::openImage(QImage image)
             //第一次启动才居中
             if (m_loadingCount == 0) {
 //                Dtk::Widget::moveToCenter(win);
-                win->move(qApp->desktop()->screen()->rect().center() - win->rect().center());
+                moveToCenter(win);
                 m_loadingCount++;
             }
         } else {
@@ -98,7 +105,7 @@ void OcrApplication::openImageAndName(QImage image, QString imageName)
             //第一次启动才居中
             if (m_loadingCount == 0) {
 //                Dtk::Widget::moveToCenter(win);
-                win->move(qApp->desktop()->screen()->rect().center() - win->rect().center());
+                moveToCenter(win);
                 m_loadingCount++;
             }
         } else {

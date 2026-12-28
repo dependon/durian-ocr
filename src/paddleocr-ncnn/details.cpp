@@ -26,6 +26,7 @@
 #include "net.h"
 
 #include <QFile>
+#include <QFileInfo>
 #include <QString>
 #include <QDebug>
 
@@ -136,12 +137,12 @@ std::string Details::ctcDecode(const std::vector<float> &recNetOutputData, int h
 
 std::vector<std::string> Details::recognizeTexts(const std::vector<cv::Mat> &detectImg)
 {
-    size_t size = detectImg.size();
+    int size = static_cast<int>(detectImg.size());
     std::vector<std::string> textLines(size);
 
     //带LSTM的模型在外面开多线程加速效果会比在里面开多线程加速好
     #pragma omp parallel for num_threads(2)
-    for (size_t i = 0; i < size; ++i) {
+    for (int i = 0; i < size; ++i) {
         //输入图片固定高度32
         float ratio = static_cast<float>(detectImg[i].cols) / static_cast<float>(detectImg[i].rows);
         int imgW = static_cast<int>(32 * ratio);
@@ -193,39 +194,31 @@ Details::Details(const char *recParamPath, const char *recBinPath, const std::ve
     detNet->load_param_bin((QStandardPaths::writableLocation(QStandardPaths::PicturesLocation) + "/ocr_test/testResource/det.param.bin").toStdString().c_str());
     detNet->load_model((QStandardPaths::writableLocation(QStandardPaths::PicturesLocation) + "/ocr_test/testResource/det.bin").toStdString().c_str());
 #else
-    // 优先使用build目录下的模型文件(与可执行文件同级的assets/model/)，
-    // 如果不存在则使用系统安装路径
-    QString buildParamPath("assets/model/det.param.bin");
-    QString buildBinPath("assets/model/det.bin");
-    QString systemParamPath("/usr/share/durian-ocr/model/det.param.bin");
-    QString systemBinPath("/usr/share/durian-ocr/model/det.bin");
-
-    if (QFile::exists(buildParamPath) && QFile::exists(buildBinPath)) {
-        detNet->load_param_bin(buildParamPath.toStdString().c_str());
-        detNet->load_model(buildBinPath.toStdString().c_str());
-    } else {
-        detNet->load_param_bin(systemParamPath.toStdString().c_str());
-        detNet->load_model(systemBinPath.toStdString().c_str());
-    }
+    const QString modelRoot = durianModelRootPath();
+    const QString detParamPath = modelRoot + "det.param.bin";
+    const QString detBinPath = modelRoot + "det.bin";
+    detNet->load_param_bin(detParamPath.toStdString().c_str());
+    detNet->load_model(detBinPath.toStdString().c_str());
 #endif
 
     //初始化识别网络
     recNet = new ncnn::Net;
     recNet->opt = opt;
 
-    // 检查识别模型文件是否存在，优先级：传入路径 -> build目录
-    QString finalParamPath = recParamPath;
-    QString finalBinPath = recBinPath;
+    // 检查识别模型文件是否存在，优先级：传入路径 -> 模型根目录
+    QString finalParamPath = QString::fromUtf8(recParamPath);
+    QString finalBinPath = QString::fromUtf8(recBinPath);
 
-    // 如果传入的文件不存在，尝试在相对路径下查找
-    if (!QFile::exists(recParamPath) || !QFile::exists(recBinPath)) {
-        QString buildParamPath = "../assets/model/" + QString(recParamPath).split("/").last();
-        QString buildBinPath = "../assets/model/" + QString(recBinPath).split("/").last();
+    // 如果传入的文件不存在，尝试在模型根目录下按文件名查找
+    if (!QFile::exists(finalParamPath) || !QFile::exists(finalBinPath)) {
+        const QString modelRoot = durianModelRootPath();
+        QString fallbackParam = modelRoot + QFileInfo(finalParamPath).fileName();
+        QString fallbackBin = modelRoot + QFileInfo(finalBinPath).fileName();
 
-        if (QFile::exists(buildParamPath) && QFile::exists(buildBinPath)) {
-            finalParamPath = buildParamPath;
-            finalBinPath = buildBinPath;
-            qDebug() << "Using relative path model files:" << finalParamPath << finalBinPath;
+        if (QFile::exists(fallbackParam) && QFile::exists(fallbackBin)) {
+            finalParamPath = fallbackParam;
+            finalBinPath = fallbackBin;
+            qDebug() << "Using model files:" << finalParamPath << finalBinPath;
         }
     }
 

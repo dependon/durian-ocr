@@ -12,12 +12,12 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-#include <dirent.h>
 #include <utility.h>
+#include <QDir>
+#include <QFileInfo>
+#include <QString>
 #include <iostream>
 #include <ostream>
-#include <sys/stat.h>
-#include <sys/types.h>
 #include <vector>
 
 namespace PaddleOCR {
@@ -69,29 +69,17 @@ void Utility::GetAllFiles(const char *dir_name,
         std::cout << " dir_name is null ! " << std::endl;
         return;
     }
-    struct stat s;
-    lstat(dir_name, &s);
-    if (!S_ISDIR(s.st_mode)) {
+    const QFileInfo info(QString::fromUtf8(dir_name));
+    if (!info.isDir()) {
         std::cout << "dir_name is not a valid directory !" << std::endl;
         all_inputs.push_back(dir_name);
         return;
-    } else {
-        struct dirent *filename; // return value for readdir()
-        DIR *dir;                // return value for opendir()
-        dir = opendir(dir_name);
-        if (NULL == dir) {
-            std::cout << "Can not open dir " << dir_name << std::endl;
-            return;
-        }
-        std::cout << "Successfully opened the dir !" << std::endl;
-        while ((filename = readdir(dir)) != NULL) {
-            if (strcmp(filename->d_name, ".") == 0 ||
-                    strcmp(filename->d_name, "..") == 0)
-                continue;
-            // img_dir + std::string("/") + all_inputs[0];
-            all_inputs.push_back(dir_name + std::string("/") +
-                                 std::string(filename->d_name));
-        }
+    }
+
+    const QDir dir(info.filePath());
+    const QStringList entries = dir.entryList(QDir::Files | QDir::NoDotAndDotDot);
+    for (const QString &name : entries) {
+        all_inputs.push_back(dir.filePath(name).toStdString());
     }
 }
 

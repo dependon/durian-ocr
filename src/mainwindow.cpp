@@ -21,10 +21,8 @@
 
 #include "mainwindow.h"
 #include "mainwidget.h"
-#include "service/dbusocr_adaptor.h"
 
 #include <QLabel>
-#include <QDBusConnection>
 
 //#include <DTitlebar>
 

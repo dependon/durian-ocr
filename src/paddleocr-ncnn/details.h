@@ -26,6 +26,11 @@
 #include <postprocess_op.h>
 #include <utility.h>
 
+class QString;
+
+// 跨平台查找模型文件所在目录（返回以 '/' 结尾的路径）
+QString durianModelRootPath();
+
 namespace ncnn {
 class Net;
 }

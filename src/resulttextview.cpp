@@ -9,6 +9,15 @@
 
 #define TAP_MOVE_DELAY 300
 
+static QPoint mouseEventPos(const QMouseEvent *e)
+{
+#if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
+    return e->position().toPoint();
+#else
+    return e->pos();
+#endif
+}
+
 ResultTextView::ResultTextView(QWidget *parent)
     : m_Menu(nullptr), m_actCopy(nullptr), m_actCut(nullptr), m_actSelectAll(nullptr)
 {
@@ -96,12 +105,13 @@ void ResultTextView::mouseMoveEvent(QMouseEvent *e)
     if (e->type() == QEvent::MouseMove && e->source() == Qt::MouseEventSynthesizedByQt) {
         const ulong diffTimeX = e->timestamp() - m_lastMouseTimeX;
         const ulong diffTimeY = e->timestamp() - m_lastMouseTimeY;
-        const int diffYpos = e->pos().y() - m_lastMouseYpos;
-        const int diffXpos = e->pos().x() - m_lastMouseXpos;
+        const QPoint mousePos = mouseEventPos(e);
+        const int diffYpos = mousePos.y() - m_lastMouseYpos;
+        const int diffXpos = mousePos.x() - m_lastMouseXpos;
         m_lastMouseTimeX = e->timestamp();
         m_lastMouseTimeY = e->timestamp();
-        m_lastMouseYpos = e->pos().y();
-        m_lastMouseXpos = e->pos().x();
+        m_lastMouseYpos = mousePos.y();
+        m_lastMouseXpos = mousePos.x();
 
         if (m_gestureAction == GA_slide) {
             QFont font = this->font();
@@ -146,8 +156,9 @@ void ResultTextView::mousePressEvent(QMouseEvent *e)
     if (e->type() == QEvent::MouseButtonPress && e->source() == Qt::MouseEventSynthesizedByQt) {
         m_lastMouseTimeX = e->timestamp();
         m_lastMouseTimeY = e->timestamp();
-        m_lastMouseYpos = e->pos().y();
-        m_lastMouseXpos = e->pos().x();
+        const QPoint mousePos = mouseEventPos(e);
+        m_lastMouseYpos = mousePos.y();
+        m_lastMouseXpos = mousePos.x();
 
 //        if (tweenY.activeY()) {
 //            m_slideContinueY = true;

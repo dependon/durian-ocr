@@ -19,24 +19,26 @@
 * along with this program. If not, see <http://www.gnu.org/licenses/>.
 */
 #include "ocrapplication.h"
+#ifdef Q_OS_LINUX
 #include "service/ocrinterface.h"
 #include "service/dbusocr_adaptor.h"
+#endif
 
-#include <QWidget>
-//#include <QLog>
-//#include <DWindowManagerHelper>
-//#include <DWidgetUtil>
-//#include <DGuiApplicationHelper>
 #include <QApplication>
+#include <QCommandLineOption>
+#include <QCommandLineParser>
+#include <QGuiApplication>
+#include <QProcessEnvironment>
+#include <QScreen>
+#include <QWidget>
 
-#include <QCoreApplication>
+#ifdef Q_OS_LINUX
 #include <QDBusConnection>
-#include <QDBusInterface>
-#include <QDesktopWidget>
+#endif
 
 #include "controlwidget.h"
 
-
+#ifdef Q_OS_LINUX
 //判断是否是wayland
 bool CheckWayland()
 {
@@ -50,32 +52,29 @@ bool CheckWayland()
         return false;
     }
 }
+#endif
+
+static void moveToCenter(QWidget *widget)
+{
+    if (QScreen *screen = QGuiApplication::primaryScreen()) {
+        widget->move(screen->availableGeometry().center() - widget->rect().center());
+    }
+}
 
 int main(int argc, char *argv[])
 {
-
-
+#ifdef Q_OS_LINUX
     //判断是否是wayland
     if (CheckWayland()) {
         //默认走xdgv6,该库没有维护了，因此需要添加该代码
         //qputenv("QT_WAYLAND_SHELL_INTEGRATION", "kwayland-shell");
     }
+#endif
 
-//    DGuiApplicationHelper::setUseInactiveColorGroup(false);
-//#if(DTK_VERSION < DTK_VERSION_CHECK(5,4,0,0))
-//    DApplication::loadDXcbPlugin();
-//    QScopedPointer<DApplication> app(new DApplication(argc, argv));
-//#else
-//    QScopedPointer<DApplication> app(DApplication::globalApplication(argc, argv));
-//#endif
     QApplication app(argc, argv);
     app.setOrganizationName("durian");
     app.setApplicationName("durian-ocr");
-//    app.setProductName(QObject::tr("OCR Tool"));
     app.setApplicationVersion("1.0");
-
-//    Dtk::Core::DLogManager::registerConsoleAppender();
-//    Dtk::Core::DLogManager::registerFileAppender();
 
     QCommandLineOption dbusOption(QStringList() << "u" << "dbus", "Start  from dbus.");
     QCommandLineParser cmdParser;
@@ -83,12 +82,15 @@ int main(int argc, char *argv[])
     cmdParser.addHelpOption();
     cmdParser.addVersionOption();
     cmdParser.addOption(dbusOption);
+    cmdParser.addPositionalArgument("image", "Image file to recognize.");
     cmdParser.process(app);
 
-//    app->loadTranslator();
+    const QStringList positionalArgs = cmdParser.positionalArguments();
+    const QString filePath = positionalArgs.isEmpty() ? QString() : positionalArgs.first();
 
+    OcrApplication *instance = OcrApplication::instance();
 
-    OcrApplication* instance = OcrApplication::instance();
+#ifdef Q_OS_LINUX
     QDBusConnection dbus = QDBusConnection::sessionBus();
     if (dbus.registerService("com.durian.Ocr")) {
         // 第一次启动
@@ -103,11 +105,11 @@ int main(int argc, char *argv[])
             return app.exec();
         }
 
-        if(!instance->openFile(QString(argv[1]))){
-            ControlWidget* widget =new ControlWidget();
-            widget->resize(800,600);
+        if (filePath.isEmpty() || !instance->openFile(filePath)) {
+            ControlWidget *widget = new ControlWidget();
+            widget->resize(800, 600);
             widget->show();
-            widget->move(qApp->desktop()->screen()->rect().center() - widget->rect().center());
+            moveToCenter(widget);
         }
     } else {
         // 第二次运行此应用，
@@ -115,14 +117,22 @@ int main(int argc, char *argv[])
         // 本进程退退出
         OcrInterface *pOcr = new OcrInterface("com.durian.Ocr", "/com/durian/Ocr", QDBusConnection::sessionBus(), instance);
         qDebug() << __FUNCTION__ << __LINE__;
-        pOcr->openFile(QString(argv[1]));
+        pOcr->openFile(filePath);
         delete pOcr;
         return 0;
     }
+#else
+    Q_UNUSED(dbusOption);
+    // Windows 无 D-Bus：带图片路径启动则直接识别，否则显示主控制界面
+    if (!filePath.isEmpty() && instance->openFile(filePath)) {
+        return app.exec();
+    }
 
-
+    ControlWidget *widget = new ControlWidget();
+    widget->resize(800, 600);
+    widget->show();
+    moveToCenter(widget);
+#endif
 
     return app.exec();
 }
-
-

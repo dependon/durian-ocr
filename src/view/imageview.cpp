@@ -118,7 +118,7 @@ void ImageView::RotateImage(const int &index)
 {
     if (!m_pixmapItem && scene()) return;
     QPixmap pixmap = m_pixmapItem->pixmap();
-    QMatrix rotate;
+    QTransform rotate;
     rotate.rotate(index);
 
     pixmap = pixmap.transformed(rotate, Qt::FastTransformation);
@@ -239,8 +239,15 @@ void ImageView::resizeEvent(QResizeEvent *event)
 
 void ImageView::wheelEvent(QWheelEvent *event)
 {
-    qreal factor = qPow(1.2, event->delta() / 240.0);
-    scaleAtPoint(event->pos(), factor);
+#if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
+    const int delta = event->angleDelta().y();
+    const QPoint pos = event->position().toPoint();
+#else
+    const int delta = event->delta();
+    const QPoint pos = event->pos();
+#endif
+    qreal factor = qPow(1.2, delta / 240.0);
+    scaleAtPoint(pos, factor);
 
     event->accept();
 }
