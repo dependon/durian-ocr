@@ -55,7 +55,7 @@ if not exist "3rdparty\ncnn\build_win\install\lib\ncnn.lib" (
 )
 
 REM ---------- 2. Build opencv_world (opencv-mobile) ----------
-if not exist "3rdparty\opencv-4.5.4\build_win\install\x64\vc17\staticlib\opencv_world454.lib" if not exist "3rdparty\opencv-4.5.4\build_win\install\x64\vc16\staticlib\opencv_world454.lib" (
+if not exist "3rdparty\opencv-4.5.4\build_win\install\staticlib\opencv_world454.lib" if not exist "3rdparty\opencv-4.5.4\build_win\install\x64\vc17\staticlib\opencv_world454.lib" if not exist "3rdparty\opencv-4.5.4\build_win\install\x64\vc16\staticlib\opencv_world454.lib" (
     echo [2/4] Building opencv_world...
     set "OPTS="
     for /f "usebackq delims=" %%L in ("3rdparty\opencv-mobile\opencv4_cmake_options.txt") do (

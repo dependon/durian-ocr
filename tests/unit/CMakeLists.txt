@@ -15,6 +15,7 @@ find_package(Qt${QT_VERSION_MAJOR} REQUIRED COMPONENTS Core Gui Widgets Test)
 find_library(DURIAN_TEST_OPENCV_LIB
     NAMES opencv_world454 opencv_world452 opencv_world
     PATHS "${DURIAN_OPENCV_ROOT}/lib"
+          "${DURIAN_OPENCV_ROOT}/staticlib"
           "${DURIAN_OPENCV_ROOT}/x64/vc17/staticlib"
           "${DURIAN_OPENCV_ROOT}/x64/vc16/staticlib"
           "${DURIAN_OPENCV_ROOT}/x64/vc15/staticlib"

@@ -28,7 +28,7 @@ g++ --version
 # ---------- Python tooling (cmake / aqtinstall) ----------
 PYTHON=""
 # Prefer the newest Python shipped by the manylinux image.
-PYTHON="$(find /opt/python -maxdepth 3 -path '*/bin/python' 2>/dev/null | sort -V | tail -n 1)"
+PYTHON="$(find /opt/python -maxdepth 4 -path '*/bin/python' 2>/dev/null | sort -V | tail -n 1)"
 if [ -z "$PYTHON" ] && [ -x /usr/bin/python3 ]; then
     PYTHON=/usr/bin/python3
 fi
@@ -43,7 +43,7 @@ yum install -y epel-release || true
 yum install -y \
     pkgconfig make patch which file squashfs-tools \
     mesa-libGL-devel mesa-libEGL-devel \
-    libX11-devel libXext-devel libXrender-devel libXi-devel \
+    libX11-devel libX11-xcb libXext-devel libXrender-devel libXi-devel \
     libSM libICE \
     libXcursor-devel libXrandr-devel libXfixes-devel \
     libXinerama-devel libXcomposite-devel libXdamage-devel \
