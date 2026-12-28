@@ -26,12 +26,27 @@ gcc --version
 g++ --version
 
 # ---------- Python tooling (cmake / aqtinstall) ----------
+echo "=== Available python interpreters ==="
+ls -la /opt/python 2>&1 | head -30 || true
+ls -la /usr/bin/python* /usr/local/bin/python* 2>&1 | head -20 || true
+
 PYTHON=""
-# Prefer the newest Python shipped by the manylinux image.
-PYTHON="$(find /opt/python -maxdepth 4 -path '*/bin/python' 2>/dev/null | sort -V | tail -n 1)"
-if [ -z "$PYTHON" ] && [ -x /usr/bin/python3 ]; then
-    PYTHON=/usr/bin/python3
+# Prefer the newest CPython shipped by the manylinux image.
+for candidate in $(find /opt/python -maxdepth 4 \( -type f -o -type l \) \
+        -name 'python*' 2>/dev/null | grep -E '/bin/python([0-9.]+)?$' | sort -V); do
+    if [ -x "$candidate" ]; then
+        PYTHON="$candidate"
+    fi
+done
+if [ -z "$PYTHON" ]; then
+    for candidate in /usr/local/bin/python3 /usr/bin/python3 /usr/bin/python; do
+        if [ -x "$candidate" ]; then
+            PYTHON="$candidate"
+            break
+        fi
+    done
 fi
+echo "Using python: ${PYTHON:-<none>}"
 [ -n "$PYTHON" ]
 export PATH="$(dirname "$PYTHON"):$PATH"
 "$PYTHON" -m pip install --upgrade pip
