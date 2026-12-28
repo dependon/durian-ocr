@@ -26,20 +26,20 @@ gcc --version
 g++ --version
 
 # ---------- Python tooling (cmake / aqtinstall) ----------
-echo "=== Available python interpreters ==="
-ls -la /opt/python 2>&1 | head -30 || true
-ls -la /usr/bin/python* /usr/local/bin/python* 2>&1 | head -20 || true
-
+# /opt/python/cpXXX entries are symlinks to /opt/_internal/cpython-*, so test
+# them directly (find does not descend into symlinked directories by default).
 PYTHON=""
-# Prefer the newest CPython shipped by the manylinux image.
-for candidate in $(find /opt/python -maxdepth 4 \( -type f -o -type l \) \
-        -name 'python*' 2>/dev/null | grep -E '/bin/python([0-9.]+)?$' | sort -V); do
-    if [ -x "$candidate" ]; then
-        PYTHON="$candidate"
-    fi
+for ver in cp312-cp312 cp311-cp311 cp310-cp310 cp313-cp313 cp39-cp39; do
+    for exe in "/opt/python/${ver}/bin/python3" "/opt/python/${ver}/bin/python"; do
+        if [ -x "$exe" ]; then
+            PYTHON="$exe"
+            break 2
+        fi
+    done
 done
 if [ -z "$PYTHON" ]; then
-    for candidate in /usr/local/bin/python3 /usr/bin/python3 /usr/bin/python; do
+    for candidate in /usr/local/bin/python3.12 /usr/local/bin/python3.11 \
+            /usr/local/bin/python3.10 /usr/local/bin/python3 /usr/bin/python3; do
         if [ -x "$candidate" ]; then
             PYTHON="$candidate"
             break
