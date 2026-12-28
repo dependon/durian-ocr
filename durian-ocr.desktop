@@ -1,5 +1,5 @@
 [Desktop Entry]
-Categories=Ocr;
+Categories=Graphics;Office;
 Comment=Durian ocr
 Exec=durian-ocr %F
 GenericName=durian cor
