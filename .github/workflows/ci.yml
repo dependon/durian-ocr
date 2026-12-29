@@ -97,7 +97,7 @@ jobs:
             qtbase5-dev qtbase5-dev-tools libgl1-mesa-dev \
             libxkbcommon-x11-0 libxcb-xinerama0 libxcb-icccm4 libxcb-image0 \
             libxcb-keysyms1 libxcb-render-util0 libxcb-shape0 libxcb-xkb1 \
-            libfontconfig1 xvfb
+            libfontconfig1 xvfb libopenblas-dev
 
       - name: Download offline translation models
         run: python3 scripts/fetch_translate_models.py

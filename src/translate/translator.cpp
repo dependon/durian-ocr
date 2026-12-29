@@ -94,7 +94,11 @@ void Translator::initialize(const QString &modelRoot)
             exeDir + QStringLiteral("/assets/translate"),
             exeDir + QStringLiteral("/../assets/translate"),
             exeDir + QStringLiteral("/../../assets/translate"),
+            exeDir + QStringLiteral("/../share/durian-ocr/translate"),
+            exeDir + QStringLiteral("/../share/durian-ocr/model/translate"),
             QDir::currentPath() + QStringLiteral("/assets/translate"),
+            QStringLiteral("/usr/share/durian-ocr/translate"),
+            QStringLiteral("/usr/share/durian-ocr/model/translate"),
         };
         for (const QString &c : candidates) {
             if (QFileInfo::exists(c)) {
