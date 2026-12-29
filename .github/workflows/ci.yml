@@ -42,8 +42,14 @@ jobs:
         run: python scripts/fetch_translate_models.py
 
       - name: Build (Windows)
-        shell: cmd
-        run: build_windows.bat
+        shell: pwsh
+        run: |
+          & cmd.exe /c "build_windows.bat" 2>&1 | Tee-Object -FilePath build_win.log
+          $code = $LASTEXITCODE
+          if ($code -ne 0) {
+            Get-Content build_win.log -Tail 60 | ForEach-Object { "::error::$_" }
+            exit $code
+          }
 
       - name: Run unit tests (Windows)
         shell: pwsh
@@ -101,12 +107,18 @@ jobs:
 
       - name: Configure and build tests
         run: |
-          cmake -S . -B build -DCMAKE_BUILD_TYPE=Release \
-            -DQT_DEFAULT_MAJOR_VERSION=5 \
-            -DDURIAN_BUILD_3RDPARTY=OFF \
-            -DDURIAN_ENABLE_TRANSLATIONS=OFF \
-            -DDURIAN_BUILD_TESTS=ON
-          cmake --build build --target durian-ocr-tests -j"$(nproc)"
+          set -o pipefail
+          (
+            cmake -S . -B build -DCMAKE_BUILD_TYPE=Release \
+              -DQT_DEFAULT_MAJOR_VERSION=5 \
+              -DDURIAN_BUILD_3RDPARTY=OFF \
+              -DDURIAN_ENABLE_TRANSLATIONS=OFF \
+              -DDURIAN_BUILD_TESTS=ON && \
+            cmake --build build --target durian-ocr-tests -j"$(nproc)"
+          ) 2>&1 | tee build_linux.log
+          code=${PIPESTATUS[0]}
+          if [ "$code" -ne 0 ]; then tail -60 build_linux.log | sed 's/^/::error::/'; fi
+          exit "$code"
 
       - name: Run unit tests
         run: |

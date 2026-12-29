@@ -86,6 +86,7 @@ cd /work
 bash build3rdparty.sh
 
 # ---------- Build durian-ocr ----------
+(
 cmake -S . -B build_app \
     -DCMAKE_BUILD_TYPE=Release \
     -DCMAKE_INSTALL_PREFIX=/usr \
@@ -94,8 +95,14 @@ cmake -S . -B build_app \
     -DDURIAN_BUILD_3RDPARTY=OFF \
     -DDURIAN_BUILD_TESTS=OFF \
     -DDURIAN_ENABLE_TRANSLATIONS=OFF \
-    -DQT_DEFAULT_MAJOR_VERSION=5
+    -DQT_DEFAULT_MAJOR_VERSION=5 && \
 cmake --build build_app -j"$(nproc)"
+) 2>&1 | tee /tmp/build_app.log
+build_code=${PIPESTATUS[0]}
+if [ "$build_code" -ne 0 ]; then
+    tail -60 /tmp/build_app.log | sed 's/^/::error::/'
+    exit "$build_code"
+fi
 
 # ---------- Assemble AppDir ----------
 APP_DIR=/work/AppDir
