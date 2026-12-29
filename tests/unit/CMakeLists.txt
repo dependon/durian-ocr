@@ -81,6 +81,20 @@ target_link_libraries(durian-ocr-tests PRIVATE
 
 if(DURIAN_TRANSLATE_ENABLED)
     target_link_libraries(durian-ocr-tests PRIVATE ${DURIAN_CT2_TARGET} ${DURIAN_SPM_TARGET})
+    if(WIN32)
+        add_custom_command(TARGET durian-ocr-tests POST_BUILD
+            COMMAND ${CMAKE_COMMAND} -E copy_if_different
+                "$<TARGET_FILE:${DURIAN_CT2_TARGET}>" "$<TARGET_FILE_DIR:durian-ocr-tests>"
+            COMMENT "Copying CTranslate2 DLL next to test executable")
+        if(DURIAN_OB_ROOT)
+            file(GLOB_RECURSE _test_ob_dlls "${DURIAN_OB_ROOT}/*.dll")
+            foreach(_dll IN LISTS _test_ob_dlls)
+                add_custom_command(TARGET durian-ocr-tests POST_BUILD
+                    COMMAND ${CMAKE_COMMAND} -E copy_if_different
+                        "${_dll}" "$<TARGET_FILE_DIR:durian-ocr-tests>")
+            endforeach()
+        endif()
+    endif()
 endif()
 
 if(UNIX)

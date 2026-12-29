@@ -86,7 +86,7 @@ else()
     if(NOT EXISTS "${DURIAN_SPM_SRC}/src/sentencepiece_processor.h")
         durian_download_archive(
             "${DURIAN_GH_PROXY}https://github.com/google/sentencepiece/archive/refs/tags/v0.2.0.tar.gz"
-            "${DURIAN_DEPS_CACHE}" "sentencepiece-0.2.0" TRUE)
+            "${DURIAN_SPM_SRC}" "sentencepiece-0.2.0" TRUE)
     endif()
     set(SPM_BUILD_TEST OFF CACHE BOOL "" FORCE)
     set(SPM_ENABLE_SHARED OFF CACHE BOOL "" FORCE)
@@ -94,6 +94,10 @@ else()
     set(SPM_ENABLE_NFKC_COMPILE OFF CACHE BOOL "" FORCE)
     set(SPM_ENABLE_TENSORFLOW OFF CACHE BOOL "" FORCE)
     add_subdirectory("${DURIAN_SPM_SRC}" "${DURIAN_DEPS_CACHE}/sp_build" EXCLUDE_FROM_ALL)
+    # Upstream target does not reliably export its generated headers directory.
+    target_include_directories(sentencepiece-static PUBLIC
+        "${DURIAN_SPM_SRC}"
+        "${DURIAN_SPM_SRC}/src")
     set(DURIAN_SPM_TARGET sentencepiece-static)
 endif()
 
