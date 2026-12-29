@@ -65,7 +65,7 @@ yum install -y \
     libxcb-devel xcb-util-devel xcb-util-image-devel xcb-util-keysyms-devel \
     xcb-util-renderutil-devel xcb-util-wm-devel \
     libxkbcommon-devel libxkbcommon-x11-devel \
-    fontconfig-devel freetype-devel dbus-devel
+    fontconfig-devel freetype-devel dbus-devel openblas-devel
 
 # ---------- Qt 5.15.2 (built on RHEL/CentOS 7, glibc 2.17 compatible) ----------
 QT_VERSION=5.15.2
@@ -105,6 +105,9 @@ mkdir -p "$APP_DIR/usr/lib/qt5/plugins"
 DESTDIR="$APP_DIR" cmake --install build_app
 test -x "$APP_DIR/usr/bin/durian-ocr"
 test -f "$APP_DIR/usr/share/durian-ocr/model/det.bin"
+if [ -d /work/assets/translate ]; then
+    cp -a /work/assets/translate "$APP_DIR/usr/share/durian-ocr/"
+fi
 
 # Root-level desktop file and icon required by the AppImage spec.
 cp /work/durian-ocr.desktop "$APP_DIR/durian-ocr.desktop"
