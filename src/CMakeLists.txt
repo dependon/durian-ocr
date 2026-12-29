@@ -3,11 +3,9 @@ project(durian-ocr)
 
 #for Qt
 set(CMAKE_INCLUDE_CURRENT_DIR ON)
-if(QT_VERSION_MAJOR GREATER_EQUAL 6)
-    set(CMAKE_CXX_STANDARD 17)
-else()
-    set(CMAKE_CXX_STANDARD 14)
-endif()
+# SentencePiece 0.2.x uses std::string_view, so C++17 is required on all Qt versions.
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_AUTOMOC ON)
 set(CMAKE_AUTORCC ON)
 set(CMAKE_AUTOUIC ON)
