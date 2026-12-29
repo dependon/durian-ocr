@@ -102,7 +102,11 @@ cmake --build build_app -j"$(nproc)"
 build_code=${PIPESTATUS[0]}
 set -e
 if [ "$build_code" -ne 0 ]; then
-    tail -60 /tmp/build_app.log | sed 's/^/::error::/'
+    set +e
+    errs=$(grep -nE "error:|CMake Error|FATAL|undefined reference|Failed|Error [0-9]" /tmp/build_app.log | tail -20)
+    [ -n "$errs" ] || errs=$(tail -20 /tmp/build_app.log)
+    printf '%s\n' "$errs" | sed 's/^/::error::/'
+    set -e
     exit "$build_code"
 fi
 

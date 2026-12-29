@@ -119,7 +119,11 @@ jobs:
           ) 2>&1 | tee build_linux.log
           code=${PIPESTATUS[0]}
           set -e
-          if [ "$code" -ne 0 ]; then tail -60 build_linux.log | sed 's/^/::error::/'; fi
+          if [ "$code" -ne 0 ]; then
+            errs=$(grep -nE "error:|CMake Error|FATAL|undefined reference|Failed|Error [0-9]" build_linux.log | tail -20 || true)
+            [ -n "$errs" ] || errs=$(tail -20 build_linux.log)
+            printf '%s\n' "$errs" | sed 's/^/::error::/'
+          fi
           exit "$code"
 
       - name: Run unit tests
