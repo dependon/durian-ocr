@@ -86,6 +86,7 @@ cd /work
 bash build3rdparty.sh
 
 # ---------- Build durian-ocr ----------
+set +e
 (
 cmake -S . -B build_app \
     -DCMAKE_BUILD_TYPE=Release \
@@ -99,6 +100,7 @@ cmake -S . -B build_app \
 cmake --build build_app -j"$(nproc)"
 ) 2>&1 | tee /tmp/build_app.log
 build_code=${PIPESTATUS[0]}
+set -e
 if [ "$build_code" -ne 0 ]; then
     tail -60 /tmp/build_app.log | sed 's/^/::error::/'
     exit "$build_code"

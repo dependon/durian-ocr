@@ -108,6 +108,7 @@ jobs:
       - name: Configure and build tests
         run: |
           set -o pipefail
+          set +e
           (
             cmake -S . -B build -DCMAKE_BUILD_TYPE=Release \
               -DQT_DEFAULT_MAJOR_VERSION=5 \
@@ -117,6 +118,7 @@ jobs:
             cmake --build build --target durian-ocr-tests -j"$(nproc)"
           ) 2>&1 | tee build_linux.log
           code=${PIPESTATUS[0]}
+          set -e
           if [ "$code" -ne 0 ]; then tail -60 build_linux.log | sed 's/^/::error::/'; fi
           exit "$code"
 
