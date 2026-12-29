@@ -65,7 +65,7 @@ yum install -y \
     libxcb-devel xcb-util-devel xcb-util-image-devel xcb-util-keysyms-devel \
     xcb-util-renderutil-devel xcb-util-wm-devel \
     libxkbcommon-devel libxkbcommon-x11-devel \
-    fontconfig-devel freetype-devel dbus-devel openblas-devel
+    fontconfig-devel freetype-devel dbus-devel
 
 # ---------- Qt 5.15.2 (built on RHEL/CentOS 7, glibc 2.17 compatible) ----------
 QT_VERSION=5.15.2

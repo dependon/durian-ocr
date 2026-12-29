@@ -97,6 +97,57 @@ else()
     set(DURIAN_SPM_TARGET sentencepiece-static)
 endif()
 
+# ---------- OpenBLAS (required for CTranslate2 CPU SGEMM) ----------
+# Prefer a system OpenBLAS; otherwise download/build a local copy so CI needs
+# no extra OS packages.
+find_path(DURIAN_SYS_OB_INCLUDE cblas.h)
+find_library(DURIAN_SYS_OB_LIB NAMES openblas libopenblas libopenblas.dll.a libopenblas64_)
+option(DURIAN_FORCE_BUILD_OPENBLAS "Build OpenBLAS locally even if a system one exists" OFF)
+if(NOT DURIAN_FORCE_BUILD_OPENBLAS AND DURIAN_SYS_OB_INCLUDE AND DURIAN_SYS_OB_LIB)
+    set(OPENBLAS_INCLUDE_DIR "${DURIAN_SYS_OB_INCLUDE}" CACHE PATH "" FORCE)
+    set(OPENBLAS_LIBRARY "${DURIAN_SYS_OB_LIB}" CACHE FILEPATH "" FORCE)
+    message(STATUS "durian-ocr: using system OpenBLAS = ${DURIAN_SYS_OB_LIB}")
+else()
+    set(DURIAN_OB_VERSION "0.3.34")
+    set(DURIAN_OB_ROOT "${DURIAN_DEPS_CACHE}/openblas-${DURIAN_OB_VERSION}")
+    if(WIN32)
+        if(NOT EXISTS "${DURIAN_OB_ROOT}/include/cblas.h")
+            durian_download_archive(
+                "${DURIAN_GH_PROXY}https://github.com/OpenMathLib/OpenBLAS/releases/download/v${DURIAN_OB_VERSION}/OpenBLAS-${DURIAN_OB_VERSION}-x64.zip"
+                "${DURIAN_OB_ROOT}" "openblas_win_${DURIAN_OB_VERSION}" FALSE)
+        endif()
+        file(GLOB_RECURSE _ob_h "${DURIAN_OB_ROOT}/cblas.h")
+        file(GLOB_RECURSE _ob_lib "${DURIAN_OB_ROOT}/*openblas*.dll.a" "${DURIAN_OB_ROOT}/*openblas*.lib")
+        if(_ob_h AND _ob_lib)
+            list(GET _ob_h 0 _ob_h_first)
+            list(GET _ob_lib 0 _ob_lib_first)
+            get_filename_component(OPENBLAS_INCLUDE_DIR "${_ob_h_first}" DIRECTORY)
+            set(OPENBLAS_LIBRARY "${_ob_lib_first}" CACHE FILEPATH "" FORCE)
+            message(STATUS "durian-ocr: local Windows OpenBLAS = ${OPENBLAS_LIBRARY}")
+        endif()
+    else()
+        set(DURIAN_OB_STATIC "${DURIAN_OB_ROOT}/libopenblas.a")
+        if(NOT EXISTS "${DURIAN_OB_STATIC}")
+            if(NOT EXISTS "${DURIAN_OB_ROOT}/Makefile")
+                durian_download_archive(
+                    "${DURIAN_GH_PROXY}https://github.com/OpenMathLib/OpenBLAS/releases/download/v${DURIAN_OB_VERSION}/OpenBLAS-${DURIAN_OB_VERSION}.tar.gz"
+                    "${DURIAN_OB_ROOT}" "openblas_src_${DURIAN_OB_VERSION}" TRUE)
+            endif()
+            message(STATUS "Building local OpenBLAS (this takes a few minutes) ...")
+            execute_process(
+                COMMAND make -j2 NO_FORTRAN=1 USE_THREAD=0 NO_SHARED=1 STATIC=1 CFLAGS="-O2 -fPIC"
+                WORKING_DIRECTORY "${DURIAN_OB_ROOT}"
+                RESULT_VARIABLE OB_BUILD_RES)
+            if(NOT OB_BUILD_RES EQUAL 0)
+                message(FATAL_ERROR "Failed to build local OpenBLAS")
+            endif()
+        endif()
+        set(OPENBLAS_INCLUDE_DIR "${DURIAN_OB_ROOT}" CACHE PATH "" FORCE)
+        set(OPENBLAS_LIBRARY "${DURIAN_OB_STATIC}" CACHE FILEPATH "" FORCE)
+        message(STATUS "durian-ocr: local OpenBLAS = ${OPENBLAS_LIBRARY}")
+    endif()
+endif()
+
 # ---------- CTranslate2 ----------
 if(DEFINED DURIAN_CT2_ROOT AND EXISTS "${DURIAN_CT2_ROOT}/include/ctranslate2/translator.h")
     find_library(DURIAN_CT2_LIB
