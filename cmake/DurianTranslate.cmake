@@ -17,7 +17,7 @@ if(DEFINED ENV{DURIAN_OPENBLAS_ROOT} AND NOT DEFINED DURIAN_OPENBLAS_ROOT)
 endif()
 if(DEFINED DURIAN_OPENBLAS_ROOT)
     find_library(DURIAN_DETECTED_OPENBLAS
-        NAMES libopenblas openblas libopenblas64_
+        NAMES libopenblas.dll.a libopenblas openblas libopenblas64_
         PATHS "${DURIAN_OPENBLAS_ROOT}/lib" "${DURIAN_OPENBLAS_ROOT}" NO_DEFAULT_PATH)
     if(DURIAN_DETECTED_OPENBLAS)
         set(OPENBLAS_INCLUDE_DIR "${DURIAN_OPENBLAS_ROOT}/include" CACHE PATH "" FORCE)
@@ -26,7 +26,7 @@ if(DEFINED DURIAN_OPENBLAS_ROOT)
     endif()
 endif()
 
-function(durian_download_archive URL DEST NAME)
+function(durian_download_archive URL DEST NAME STRIP)
     if(NOT EXISTS "${DEST}")
         file(MAKE_DIRECTORY "${DEST}")
     endif()
@@ -58,6 +58,17 @@ function(durian_download_archive URL DEST NAME)
     if(NOT EXTRACT_RES EQUAL 0)
         message(FATAL_ERROR "Failed to extract ${NAME}")
     endif()
+    if(STRIP)
+        file(GLOB _children "${DEST}/*")
+        foreach(_child IN LISTS _children)
+            if(IS_DIRECTORY "${_child}")
+                file(GLOB _inner "${_child}/*")
+                file(COPY ${_inner} DESTINATION "${DEST}")
+                file(REMOVE_RECURSE "${_child}")
+                break()
+            endif()
+        endforeach()
+    endif()
 endfunction()
 
 # ---------- SentencePiece ----------
@@ -75,7 +86,7 @@ else()
     if(NOT EXISTS "${DURIAN_SPM_SRC}/src/sentencepiece_processor.h")
         durian_download_archive(
             "${DURIAN_GH_PROXY}https://github.com/google/sentencepiece/archive/refs/tags/v0.2.0.tar.gz"
-            "${DURIAN_DEPS_CACHE}" "sentencepiece-0.2.0")
+            "${DURIAN_DEPS_CACHE}" "sentencepiece-0.2.0" TRUE)
     endif()
     set(SPM_BUILD_TEST OFF CACHE BOOL "" FORCE)
     set(SPM_ENABLE_SHARED OFF CACHE BOOL "" FORCE)
@@ -108,17 +119,17 @@ else()
     if(NOT EXISTS "${DURIAN_CT2_SRC}/include/ctranslate2/translator.h")
         durian_download_archive(
             "${DURIAN_GH_PROXY}https://github.com/OpenNMT/CTranslate2/archive/refs/tags/v4.9.5.tar.gz"
-            "${DURIAN_DEPS_CACHE}" "CTranslate2-4.9.5")
+            "${DURIAN_DEPS_CACHE}" "CTranslate2-4.9.5" FALSE)
         # CPU-only build needs these three submodules (avoid cloning CUDA/CLI deps).
         durian_download_archive(
             "${DURIAN_GH_PROXY}https://github.com/google/cpu_features/archive/8a494eb1e158ec2050e5f699a504fbc9b896a43b.tar.gz"
-            "${DURIAN_CT2_SRC}/third_party/cpu_features" "ct2_cpu_features")
+            "${DURIAN_CT2_SRC}/third_party/cpu_features" "ct2_cpu_features" TRUE)
         durian_download_archive(
             "${DURIAN_GH_PROXY}https://github.com/google/ruy/archive/922de128296c181e812eba5a1038898e04b51253.tar.gz"
-            "${DURIAN_CT2_SRC}/third_party/ruy" "ct2_ruy")
+            "${DURIAN_CT2_SRC}/third_party/ruy" "ct2_ruy" TRUE)
         durian_download_archive(
             "${DURIAN_GH_PROXY}https://github.com/gabime/spdlog/archive/27cb4c76708608465c413f6d0e6b8d99a4d84302.tar.gz"
-            "${DURIAN_CT2_SRC}/third_party/spdlog" "ct2_spdlog")
+            "${DURIAN_CT2_SRC}/third_party/spdlog" "ct2_spdlog" TRUE)
     endif()
     set(BUILD_TESTS OFF CACHE BOOL "" FORCE)
     set(BUILD_CLI OFF CACHE BOOL "" FORCE)

@@ -222,12 +222,16 @@ if(DURIAN_TRANSLATE_ENABLED)
                 "$<TARGET_FILE:${DURIAN_CT2_TARGET}>"
                 "$<TARGET_FILE_DIR:${PROJECT_NAME}>"
             COMMENT "Copying CTranslate2 DLL next to durian-ocr.exe")
-        if(DEFINED ENV{DURIAN_OPENBLAS_ROOT} AND EXISTS "$ENV{DURIAN_OPENBLAS_ROOT}/bin/libopenblas.dll")
-            add_custom_command(TARGET ${PROJECT_NAME} POST_BUILD
-                COMMAND ${CMAKE_COMMAND} -E copy_if_different
-                    "$ENV{DURIAN_OPENBLAS_ROOT}/bin/libopenblas.dll"
-                    "$<TARGET_FILE_DIR:${PROJECT_NAME}>"
-                COMMENT "Copying OpenBLAS DLL next to durian-ocr.exe")
+        if(DEFINED ENV{DURIAN_OPENBLAS_ROOT})
+            foreach(_ob_dll "$ENV{DURIAN_OPENBLAS_ROOT}/bin/libopenblas.dll" "$ENV{DURIAN_OPENBLAS_ROOT}/libopenblas.dll")
+                if(EXISTS "${_ob_dll}")
+                    add_custom_command(TARGET ${PROJECT_NAME} POST_BUILD
+                        COMMAND ${CMAKE_COMMAND} -E copy_if_different
+                            "${_ob_dll}" "$<TARGET_FILE_DIR:${PROJECT_NAME}>"
+                        COMMENT "Copying OpenBLAS DLL next to durian-ocr.exe")
+                    break()
+                endif()
+            endforeach()
         endif()
     endif()
 endif()
