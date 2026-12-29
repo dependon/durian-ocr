@@ -33,6 +33,9 @@ if(UNIX AND DURIAN_BUILD_3RDPARTY)
     execute_process(COMMAND sh ${CMAKE_CURRENT_LIST_DIR}/build3rdparty.sh WORKING_DIRECTORY ${CMAKE_CURRENT_LIST_DIR})
 endif()
 
+# 离线翻译依赖（ONNX Runtime + SentencePiece）
+include(${CMAKE_CURRENT_LIST_DIR}/cmake/DurianTranslate.cmake)
+
 #durian-ocr
 add_subdirectory(src)
 

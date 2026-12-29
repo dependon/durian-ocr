@@ -141,6 +141,7 @@ MainWidget::MainWidget(QWidget *parent)
 
     setupUi();
     setupConnections();
+    Translator::instance()->initialize();
 
     m_theme = loadThemePreference();
     applyTheme(m_theme);
@@ -312,12 +313,18 @@ void MainWidget::setupUi()
     QHBoxLayout *rhLayout = new QHBoxLayout(resultHeader);
     rhLayout->setContentsMargins(18, 12, 14, 12);
     rhLayout->setSpacing(8);
-    QLabel *resultTitle = new QLabel(tr("识别结果"), resultHeader);
-    resultTitle->setObjectName(QStringLiteral("resultTitle"));
+    m_resultTitle = new QLabel(tr("识别结果"), resultHeader);
+    m_resultTitle->setObjectName(QStringLiteral("resultTitle"));
     m_countChip = new QLabel(tr("等待识别"), resultHeader);
     m_countChip->setObjectName(QStringLiteral("countChip"));
     m_countChip->setFixedHeight(22);
     m_countChip->setAlignment(Qt::AlignCenter);
+    m_translateBtn = new QToolButton(resultHeader);
+    m_translateBtn->setObjectName(QStringLiteral("translateButton"));
+    m_translateBtn->setFixedSize(32, 32);
+    m_translateBtn->setIconSize(QSize(15, 15));
+    m_translateBtn->setCursor(Qt::PointingHandCursor);
+    m_translateBtn->setToolTip(tr("离线翻译识别结果"));
     m_copyBtn = new QPushButton(tr("复制全文"), resultHeader);
     m_copyBtn->setObjectName(QStringLiteral("copyButton"));
     m_copyBtn->setFixedHeight(32);
@@ -330,9 +337,10 @@ void MainWidget::setupUi()
     m_exportBtn->setIconSize(QSize(15, 15));
     m_exportBtn->setCursor(Qt::PointingHandCursor);
     m_exportBtn->setToolTip(tr("导出为 TXT"));
-    rhLayout->addWidget(resultTitle);
+    rhLayout->addWidget(m_resultTitle);
     rhLayout->addWidget(m_countChip);
     rhLayout->addStretch(1);
+    rhLayout->addWidget(m_translateBtn);
     rhLayout->addWidget(m_copyBtn);
     rhLayout->addWidget(m_exportBtn);
     resultLayout->addWidget(resultHeader);
@@ -412,6 +420,43 @@ void MainWidget::setupUi()
     noResultLayout->addWidget(m_reselectBtn, 0, Qt::AlignHCenter);
     noResultLayout->addStretch(1);
     m_resultStack->addWidget(m_noResultPage);
+
+    // 离线翻译结果页
+    m_translatedPage = new QWidget(m_resultStack);
+    m_translatedPage->setObjectName(QStringLiteral("translatedPage"));
+    m_translatedPage->setAttribute(Qt::WA_StyledBackground, true);
+    QVBoxLayout *translatedLayout = new QVBoxLayout(m_translatedPage);
+    translatedLayout->setContentsMargins(0, 0, 0, 0);
+    translatedLayout->setSpacing(0);
+    QWidget *translatedHeader = new QWidget(m_translatedPage);
+    translatedHeader->setObjectName(QStringLiteral("resultHeader"));
+    QHBoxLayout *thLayout = new QHBoxLayout(translatedHeader);
+    thLayout->setContentsMargins(18, 10, 14, 10);
+    thLayout->setSpacing(8);
+    m_translationDirLabel = new QLabel(translatedHeader);
+    m_translationDirLabel->setObjectName(QStringLiteral("countChip"));
+    m_translationDirLabel->setFixedHeight(22);
+    m_translationDirLabel->setAlignment(Qt::AlignCenter);
+    QPushButton *backBtn = new QPushButton(tr("返回原文"), translatedHeader);
+    backBtn->setObjectName(QStringLiteral("secondaryButton"));
+    backBtn->setFixedHeight(28);
+    backBtn->setCursor(Qt::PointingHandCursor);
+    thLayout->addWidget(m_translationDirLabel);
+    thLayout->addStretch(1);
+    thLayout->addWidget(backBtn);
+    translatedLayout->addWidget(translatedHeader);
+    m_translatedTextEdit = new ResultTextView(m_translatedPage);
+    m_translatedTextEdit->setObjectName(QStringLiteral("plainTextEdit"));
+    m_translatedTextEdit->setLineWidth(0);
+    m_translatedTextEdit->setFrameShape(QFrame::NoFrame);
+    m_translatedTextEdit->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+    m_translatedTextEdit->setLineWrapMode(QPlainTextEdit::WidgetWidth);
+    m_translatedTextEdit->setWordWrapMode(QTextOption::WrapAtWordBoundaryOrAnywhere);
+    m_translatedTextEdit->setFont(uiFont(14));
+    m_translatedTextEdit->setAcceptDrops(false);
+    translatedLayout->addWidget(m_translatedTextEdit, 1);
+    connect(backBtn, &QPushButton::clicked, this, &MainWidget::showSourceResult);
+    m_resultStack->addWidget(m_translatedPage);
 
     resultLayout->addWidget(m_resultStack, 1);
 
@@ -529,6 +574,7 @@ void MainWidget::setupConnections()
 
     connect(m_copyBtn, &QPushButton::clicked, this, &MainWidget::slotCopy);
     connect(m_exportBtn, &QToolButton::clicked, this, &MainWidget::slotExport);
+    connect(m_translateBtn, &QToolButton::clicked, this, &MainWidget::slotTranslate);
     connect(m_reselectBtn, &QPushButton::clicked, this, &MainWidget::chooseImageFile);
     connect(this, &MainWidget::sigInternalResult, this, &MainWidget::handleInternalResult);
 }
@@ -582,6 +628,9 @@ void MainWidget::refreshIcons()
     }
     if (m_exportBtn) {
         m_exportBtn->setIcon(uiIcon(UiIcon::Download, t.ink2Color(), 15));
+    }
+    if (m_translateBtn) {
+        m_translateBtn->setIcon(uiIcon(UiIcon::Globe, t.ink2Color(), 15));
     }
     if (m_zoomOutBtn) {
         m_zoomOutBtn->setIcon(uiIcon(UiIcon::Minus, t.ink2Color(), 14));
@@ -646,6 +695,15 @@ void MainWidget::showEmptyPage()
     m_sourceImage = QImage();
     m_imgName.clear();
     m_isLoading = false;
+    m_sourceText.clear();
+    m_translationText.clear();
+    m_showingTranslation = false;
+    if (m_resultTitle) {
+        m_resultTitle->setText(tr("识别结果"));
+    }
+    if (m_translateBtn) {
+        m_translateBtn->setEnabled(false);
+    }
     m_pages->setCurrentWidget(m_emptyPage);
 }
 
@@ -656,8 +714,10 @@ void MainWidget::setResultLoadingState()
     m_canvasPanel->setChipVisible(false);
     m_resultStack->setCurrentWidget(m_loadingPage);
     m_countChip->setText(tr("识别中"));
+    m_resultTitle->setText(tr("识别结果"));
     m_copyBtn->setEnabled(false);
     m_exportBtn->setEnabled(false);
+    m_translateBtn->setEnabled(false);
     if (m_resultSpinner) {
         m_resultSpinner->start();
     }
@@ -674,9 +734,15 @@ void MainWidget::setResultEmptyState()
     m_canvasPanel->setChipVisible(true);
     m_resultStack->setCurrentWidget(m_noResultPage);
     m_countChip->setText(tr("0 行"));
+    m_resultTitle->setText(tr("识别结果"));
     m_copyBtn->setEnabled(false);
     m_exportBtn->setEnabled(false);
+    m_translateBtn->setEnabled(false);
     m_plainTextEdit->clear();
+    m_translatedTextEdit->clear();
+    m_sourceText.clear();
+    m_translationText.clear();
+    m_showingTranslation = false;
     updateLanguageLabel();
     updateStatus(QStringLiteral("muted"), tr("识别完成 · 未发现文字"), m_modelLabel->text());
     if (m_imageview) {
@@ -697,6 +763,10 @@ void MainWidget::setResultTextState(const QString &text, const QVector<OcrTextLi
         charCount += line.text.size();
     }
     m_countChip->setText(QStringLiteral("%1 行 · %2 字").arg(lines.size()).arg(charCount));
+    m_resultTitle->setText(tr("识别结果"));
+    m_sourceText = text;
+    m_translationText.clear();
+    m_showingTranslation = false;
 
     QString display = text;
     if (display.endsWith(QLatin1Char('\n'))) {
@@ -714,6 +784,7 @@ void MainWidget::setResultTextState(const QString &text, const QVector<OcrTextLi
     m_resultStack->setCurrentWidget(m_plainTextEdit);
     m_copyBtn->setEnabled(true);
     m_exportBtn->setEnabled(true);
+    m_translateBtn->setEnabled(Translator::instance()->hasAnyModel());
 
     updateLanguageLabel();
     const QString elapsedText = QString::number(elapsedMs / 1000.0, 'f', 2) + QStringLiteral("s");
@@ -910,17 +981,85 @@ void MainWidget::resultEmpty()
     setResultEmptyState();
 }
 
-void MainWidget::slotCopy()
+ResultTextView *MainWidget::activeTextView() const
 {
-    if (!m_plainTextEdit) {
+    return m_showingTranslation ? m_translatedTextEdit : m_plainTextEdit;
+}
+
+void MainWidget::showSourceResult()
+{
+    m_showingTranslation = false;
+    if (m_resultStack) {
+        m_resultStack->setCurrentWidget(m_plainTextEdit);
+    }
+    if (m_resultTitle) {
+        m_resultTitle->setText(tr("识别结果"));
+    }
+}
+
+void MainWidget::slotTranslate()
+{
+    if (m_showingTranslation) {
+        showSourceResult();
         return;
     }
-    const QString text = m_plainTextEdit->toPlainText();
+    if (m_sourceText.trimmed().isEmpty() || m_isLoading) {
+        return;
+    }
+    if (!Translator::instance()->hasAnyModel()) {
+        showCopyToast(tr("离线翻译模型不可用"));
+        return;
+    }
+
+    m_translateBtn->setEnabled(false);
+    m_translationDirLabel->setText(tr("正在本地翻译…"));
+    m_resultTitle->setText(tr("离线翻译"));
+    m_resultStack->setCurrentWidget(m_translatedPage);
+
+    const QString input = m_sourceText;
+    const Translator::Direction preferred = Translator::Direction::Auto;
+    const QString dirLabel = Translator::directionLabel(Translator::detectDirection(input, preferred));
+    QThread *worker = QThread::create([this, input, preferred, dirLabel]() {
+        QString out, error;
+        const bool ok = Translator::instance()->translate(input, preferred, &out, &error);
+        QMetaObject::invokeMethod(this, [this, ok, out, error, dirLabel]() {
+            m_translateBtn->setEnabled(true);
+            if (!ok) {
+                showSourceResult();
+                showCopyToast(error.isEmpty() ? tr("翻译失败") : error);
+                return;
+            }
+            m_translationText = out;
+            m_showingTranslation = true;
+            m_translationDirLabel->setText(dirLabel);
+            m_translatedTextEdit->setPlainText(out);
+            QTextBlockFormat blockFormat;
+            blockFormat.setLineHeight(152, QTextBlockFormat::ProportionalHeight);
+            QTextCursor formatCursor(m_translatedTextEdit->document());
+            formatCursor.select(QTextCursor::Document);
+            formatCursor.mergeBlockFormat(blockFormat);
+            formatCursor.clearSelection();
+            m_translatedTextEdit->moveCursor(QTextCursor::Start);
+            m_resultStack->setCurrentWidget(m_translatedPage);
+            showCopyToast(tr("离线翻译完成"));
+        }, Qt::QueuedConnection);
+    });
+    connect(worker, &QThread::finished, worker, &QObject::deleteLater);
+    worker->start();
+}
+
+void MainWidget::slotCopy()
+{
+    ResultTextView *view = activeTextView();
+    if (!view) {
+        return;
+    }
+    const QString text = view->toPlainText();
     if (text.isEmpty()) {
         return;
     }
-    if (!m_plainTextEdit->textCursor().selectedText().isEmpty()) {
-        m_plainTextEdit->copy();
+    if (!view->textCursor().selectedText().isEmpty()) {
+        view->copy();
     } else {
         QClipboard *clipboard = QGuiApplication::clipboard();
         if (clipboard) {
@@ -932,10 +1071,11 @@ void MainWidget::slotCopy()
 
 void MainWidget::slotExport()
 {
-    if (!m_plainTextEdit) {
+    ResultTextView *view = activeTextView();
+    if (!view) {
         return;
     }
-    const QString text = m_plainTextEdit->toPlainText();
+    const QString text = view->toPlainText();
     if (text.isEmpty()) {
         return;
     }

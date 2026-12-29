@@ -418,6 +418,32 @@ QPushButton#reselectButton:hover {
     background: @hover;
     border-color: @borderStrong;
 }
+QPushButton#secondaryButton {
+    background: @panel;
+    border: 1px solid @border;
+    border-radius: 9px;
+    padding: 0px 11px;
+    color: @ink;
+    font-size: 12px;
+}
+QPushButton#secondaryButton:hover {
+    background: @hover;
+    border-color: @borderStrong;
+}
+QToolButton#translateButton {
+    background: @panel;
+    border: 1px solid @border;
+    border-radius: 9px;
+    padding: 0px;
+}
+QToolButton#translateButton:hover {
+    background: @hover;
+    border-color: @borderStrong;
+}
+QToolButton#translateButton:disabled {
+    background: @panel;
+    border-color: @border;
+}
 QFrame#resultFooter {
     border-top: 1px solid @border;
     background: transparent;

@@ -53,6 +53,7 @@ durian-ocr/
 │   │   ├── details.*           # 检测+识别流程，返回文字与检测框
 │   │   ├── postprocess_op.*    # 检测框后处理
 │   │   └── utility.*           # 透视裁剪、目录遍历等工具
+│   ├── translate/              # 离线翻译（CTranslate2 + SentencePiece，OPUS-MT 中英互译）
 │   └── service/                # Linux D-Bus 适配（Windows 不编译）
 ├── tests/
 │   ├── unit/                   # 跨平台 Qt Test 单元测试（当前主测试套件）
@@ -74,6 +75,7 @@ durian-ocr/
 - `PaddleOCRApp::getRecogitionResult(const QImage &)`：旧接口，返回拼接后的纯文本，内部复用新接口。
 - `Details::runWithBoxes(const cv::Mat &)`：检测 + 识别，输出 `TextLineResult{box, text}`，过滤空识别行；`Details::run()` 保留兼容。
 - 模型根目录由 `durianModelRootPath()` 查找，顺序：可执行文件同级 `assets/model` → `model` → 当前目录 `assets/model` → `../assets/model` → 安装目录 `../share/durian-ocr/model` → Linux `/usr/share/durian-ocr/model`。
+- `Translator`（`src/translate/translator.*`）：完全离线的神经翻译（OPUS-MT zh↔en，CTranslate2 int8 + SentencePiece），方向按文本自动检测（Auto / ZhToEn / EnToZh），UI 入口在结果卡「翻译」按钮，译文页支持「返回原文」与复制/导出；模型从 `assets/translate/{zh_en,en_zh}` 加载，由 `scripts/fetch_translate_models.py` 在构建/打包时下载（不进 git）。注意：Marian/OPUS-MT 源输入必须以 `</s>` 结尾，否则输出会退化成重复词。
 - 默认语言由 `PaddleOCRApp::getSystemLang()` 判断：优先 `QLocale::system().uiLanguages()`（不受 `LANG/LC_ALL` 干扰），`zh-Hans/zh-CN/zh-SG` → 简体，`zh-Hant/zh-TW/zh-HK/zh-MO` → 繁体，其余 → 英文。
 
 ## 5. 构建

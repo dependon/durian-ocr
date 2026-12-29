@@ -11,6 +11,7 @@
 
 #include "theme.h"
 #include "paddleocr-ncnn/paddleocr.h"
+#include "translate/translator.h"
 
 class QComboBox;
 class QFrame;
@@ -72,6 +73,7 @@ private slots:
     void handleInternalResult(quint64 id, const QString &text, const QVector<OcrTextLine> &lines, int elapsedMs);
     void slotCopy();
     void slotExport();
+    void slotTranslate();
     void onCurrentTextChanged(const QString &text);
     void chooseImageFile();
 
@@ -89,6 +91,8 @@ private:
     void updateToastPosition();
     void updateLanguageLabel();
     void updateCanvasChip();
+    void showSourceResult();
+    ResultTextView *activeTextView() const;
     void fitImageToView();
     QString languageDisplayName(PaddleOCRApp::Languages lang) const;
     int cursorForEdges(int edges) const;
@@ -115,10 +119,18 @@ private:
     QLabel *m_countChip{nullptr};
     QPushButton *m_copyBtn{nullptr};
     QToolButton *m_exportBtn{nullptr};
+    QToolButton *m_translateBtn{nullptr};
+    QLabel *m_resultTitle{nullptr};
     QStackedWidget *m_resultStack{nullptr};
     QWidget *m_loadingPage{nullptr};
     QWidget *m_noResultPage{nullptr};
+    QWidget *m_translatedPage{nullptr};
+    QLabel *m_translationDirLabel{nullptr};
     ResultTextView *m_plainTextEdit{nullptr};
+    ResultTextView *m_translatedTextEdit{nullptr};
+    QString m_sourceText;
+    QString m_translationText;
+    bool m_showingTranslation = false;
     Spinner *m_resultSpinner{nullptr};
     SkeletonWidget *m_skeleton{nullptr};
     QLabel *m_statusDot{nullptr};

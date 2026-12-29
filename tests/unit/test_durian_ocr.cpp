@@ -144,6 +144,7 @@ private slots:
     void testThemeSwitching();
     void testMainWidgetIntegration();
     void testMainWidgetNoResultState();
+    void testOfflineTranslation();
 };
 
 void TestDurianOcr::initTestCase()
@@ -570,6 +571,26 @@ void TestDurianOcr::testMainWidgetNoResultState()
     QLabel *countChip = widget.findChild<QLabel *>(QStringLiteral("countChip"));
     QVERIFY(countChip != nullptr);
     QCOMPARE(countChip->text(), QStringLiteral("0 行"));
+}
+
+void TestDurianOcr::testOfflineTranslation()
+{
+    Translator *translator = Translator::instance();
+    translator->initialize();
+    if (!translator->hasAnyModel()) {
+        QSKIP("Offline translation models are not bundled in this build");
+    }
+
+    QString output;
+    QString error;
+    if (translator->isLoaded(Translator::Direction::ZhToEn)) {
+        QVERIFY2(translator->translate(QStringLiteral("你好世界"), Translator::Direction::ZhToEn, &output, &error), qPrintable(error));
+        QVERIFY2(output.contains("world", Qt::CaseInsensitive), qPrintable(output));
+    }
+    if (translator->isLoaded(Translator::Direction::EnToZh)) {
+        QVERIFY2(translator->translate(QStringLiteral("Hello world"), Translator::Direction::EnToZh, &output, &error), qPrintable(error));
+        QVERIFY2(output.contains(QStringLiteral("你好")) || output.contains(QStringLiteral("世界")), qPrintable(output));
+    }
 }
 
 QTEST_MAIN(TestDurianOcr)

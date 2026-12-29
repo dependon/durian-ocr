@@ -18,6 +18,8 @@ build*/
 # Local editor/AI workspace files and packaging output
 .workbuddy/
 dist/
+# Offline translation models are downloaded at build/packaging time (~164 MB)
+assets/translate/
 
 *.txt.user*
 *.pro.user*

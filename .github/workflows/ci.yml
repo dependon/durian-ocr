@@ -38,8 +38,24 @@ jobs:
           arch: 'win64_msvc2022_64'
           cache: true
 
+      - name: Download offline translation models
+        run: python scripts/fetch_translate_models.py
+
+      - name: Prepare OpenBLAS (Windows)
+        shell: pwsh
+        run: |
+          $dest = "build_win/_deps/openblas"
+          if (-not (Test-Path "$dest/include/cblas.h")) {
+            New-Item -ItemType Directory -Force -Path $dest | Out-Null
+            Invoke-WebRequest -Uri "https://github.com/OpenMathLib/OpenBLAS/releases/download/v0.3.34/OpenBLAS-0.3.34-x64.zip" -OutFile "openblas.zip"
+            Expand-Archive -Path "openblas.zip" -DestinationPath $dest -Force
+          }
+          Get-ChildItem $dest | Select-Object Name
+
       - name: Build (Windows)
         shell: cmd
+        env:
+          DURIAN_OPENBLAS_ROOT: ${{ github.workspace }}\build_win\_deps\openblas
         run: build_windows.bat
 
       - name: Run unit tests (Windows)
@@ -88,7 +104,10 @@ jobs:
             qtbase5-dev qtbase5-dev-tools libgl1-mesa-dev \
             libxkbcommon-x11-0 libxcb-xinerama0 libxcb-icccm4 libxcb-image0 \
             libxcb-keysyms1 libxcb-render-util0 libxcb-shape0 libxcb-xkb1 \
-            libfontconfig1 xvfb
+            libfontconfig1 xvfb libomp-dev libopenblas-dev
+
+      - name: Download offline translation models
+        run: python3 scripts/fetch_translate_models.py
 
       - name: Build third-party libraries
         run: bash build3rdparty.sh
@@ -114,6 +133,9 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+
+      - name: Download offline translation models
+        run: python3 scripts/fetch_translate_models.py
 
       - name: Build AppImage in manylinux2014
         run: |

@@ -93,6 +93,9 @@ aux_source_directory(. allSource)
 aux_source_directory(./view allSource)
 aux_source_directory(./service allSource)
 aux_source_directory(./paddleocr-ncnn allSource)
+if(DURIAN_TRANSLATE_ENABLED)
+    aux_source_directory(./translate allSource)
+endif()
 
 # Windows 没有 D-Bus，排除 D-Bus 适配层与代理
 if(WIN32)
@@ -130,6 +133,12 @@ endif()
 file(COPY ../assets/model DESTINATION "${CMAKE_CURRENT_BINARY_DIR}/assets")
 if(WIN32)
     file(COPY ../assets/model DESTINATION "${CMAKE_BINARY_DIR}/bin/assets")
+endif()
+if(EXISTS ../assets/translate)
+    file(COPY ../assets/translate DESTINATION "${CMAKE_CURRENT_BINARY_DIR}/assets")
+    if(WIN32)
+        file(COPY ../assets/translate DESTINATION "${CMAKE_BINARY_DIR}/bin/assets")
+    endif()
 endif()
 
 #QRC file
@@ -205,6 +214,16 @@ target_link_libraries(${PROJECT_NAME} PRIVATE
     Qt${QT_VERSION_MAJOR}::Gui
     Qt${QT_VERSION_MAJOR}::Widgets
 )
+if(DURIAN_TRANSLATE_ENABLED)
+    target_link_libraries(${PROJECT_NAME} PRIVATE ${DURIAN_CT2_TARGET} ${DURIAN_SPM_TARGET})
+    if(WIN32)
+        add_custom_command(TARGET ${PROJECT_NAME} POST_BUILD
+            COMMAND ${CMAKE_COMMAND} -E copy_if_different
+                "$<TARGET_FILE:${DURIAN_CT2_TARGET}>"
+                "$<TARGET_FILE_DIR:${PROJECT_NAME}>"
+            COMMENT "Copying CTranslate2 DLL next to durian-ocr.exe")
+    endif()
+endif()
 if(UNIX)
     target_link_libraries(${PROJECT_NAME} PRIVATE
         Qt${QT_VERSION_MAJOR}::DBus
@@ -255,3 +274,6 @@ if(UNIX)
     install(FILES ../com.durian.Ocr.service DESTINATION ${DBusServiceDir})
 endif()
 install(DIRECTORY ../assets/model DESTINATION ${ModelDir})
+if(EXISTS ../assets/translate)
+    install(DIRECTORY ../assets/translate DESTINATION ${ModelDir})
+endif()

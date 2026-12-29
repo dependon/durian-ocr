@@ -49,6 +49,7 @@ set(TEST_SOURCES
     "${CMAKE_SOURCE_DIR}/src/loadingwidget.cpp"
     "${CMAKE_SOURCE_DIR}/src/textloadwidget.cpp"
     "${CMAKE_SOURCE_DIR}/src/resulttextview.cpp"
+    "${CMAKE_SOURCE_DIR}/src/translate/translator.cpp"
     ${CLIPPER_SOURCES}
     "${CMAKE_SOURCE_DIR}/resource.qrc"
 )
@@ -65,7 +66,6 @@ target_include_directories(durian-ocr-tests PRIVATE
     "${DURIAN_NCNN_ROOT}/include/ncnn"
     "${CMAKE_SOURCE_DIR}/3rdparty/ncnn/src"
 )
-
 target_compile_definitions(durian-ocr-tests PRIVATE
     DURIAN_SOURCE_DIR="${CMAKE_SOURCE_DIR}"
 )
@@ -79,6 +79,10 @@ target_link_libraries(durian-ocr-tests PRIVATE
     Qt${QT_VERSION_MAJOR}::Test
 )
 
+if(DURIAN_TRANSLATE_ENABLED)
+    target_link_libraries(durian-ocr-tests PRIVATE ${DURIAN_CT2_TARGET} ${DURIAN_SPM_TARGET})
+endif()
+
 if(UNIX)
     target_link_libraries(durian-ocr-tests PRIVATE pthread dl)
 endif()
@@ -88,8 +92,11 @@ if(OpenMP_CXX_FOUND)
     target_link_libraries(durian-ocr-tests PRIVATE OpenMP::OpenMP_CXX)
 endif()
 
-# 测试运行时从当前目录的 assets/model 加载模型
+# 测试运行时从当前目录的 assets/model 与 assets/translate 加载模型
 file(COPY "${CMAKE_SOURCE_DIR}/assets/model" DESTINATION "${CMAKE_CURRENT_BINARY_DIR}/assets")
+if(EXISTS "${CMAKE_SOURCE_DIR}/assets/translate")
+    file(COPY "${CMAKE_SOURCE_DIR}/assets/translate" DESTINATION "${CMAKE_CURRENT_BINARY_DIR}/assets")
+endif()
 
 add_test(NAME durian-ocr-unit-tests COMMAND durian-ocr-tests)
 set_tests_properties(durian-ocr-unit-tests PROPERTIES
