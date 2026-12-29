@@ -32,10 +32,22 @@ function(durian_download_archive URL DEST NAME)
     endif()
     set(ARCHIVE "${DURIAN_DEPS_CACHE}/${NAME}.tar.gz")
     if(NOT EXISTS "${ARCHIVE}")
-        message(STATUS "Downloading ${NAME} ...")
-        file(DOWNLOAD "${URL}" "${ARCHIVE}" STATUS DL_STATUS SHOW_PROGRESS)
-        list(GET DL_STATUS 0 DL_CODE)
-        if(NOT DL_CODE EQUAL 0)
+        set(DL_OK FALSE)
+        foreach(_attempt IN ITEMS 1 2 3)
+            message(STATUS "Downloading ${NAME} (attempt ${_attempt}) ...")
+            file(DOWNLOAD "${URL}" "${ARCHIVE}" STATUS DL_STATUS)
+            list(GET DL_STATUS 0 DL_CODE)
+            if(DL_CODE EQUAL 0)
+                execute_process(COMMAND "${CMAKE_COMMAND}" -E tar tzf "${ARCHIVE}"
+                    OUTPUT_QUIET ERROR_QUIET RESULT_VARIABLE TAR_CHECK)
+                if(TAR_CHECK EQUAL 0)
+                    set(DL_OK TRUE)
+                    break()
+                endif()
+            endif()
+            file(REMOVE "${ARCHIVE}")
+        endforeach()
+        if(NOT DL_OK)
             message(FATAL_ERROR "Failed to download ${NAME}: ${DL_STATUS}")
         endif()
     endif()
@@ -92,20 +104,20 @@ if(DEFINED DURIAN_CT2_ROOT AND EXISTS "${DURIAN_CT2_ROOT}/include/ctranslate2/tr
     endif()
     message(STATUS "durian-ocr: CTranslate2 = ${DURIAN_CT2_LIB}")
 else()
-    set(DURIAN_CT2_SRC "${DURIAN_DEPS_CACHE}/CTranslate2-4.5.0")
+    set(DURIAN_CT2_SRC "${DURIAN_DEPS_CACHE}/CTranslate2-4.9.5")
     if(NOT EXISTS "${DURIAN_CT2_SRC}/include/ctranslate2/translator.h")
         durian_download_archive(
-            "${DURIAN_GH_PROXY}https://github.com/OpenNMT/CTranslate2/archive/refs/tags/v4.5.0.tar.gz"
-            "${DURIAN_DEPS_CACHE}" "CTranslate2-4.5.0")
+            "${DURIAN_GH_PROXY}https://github.com/OpenNMT/CTranslate2/archive/refs/tags/v4.9.5.tar.gz"
+            "${DURIAN_DEPS_CACHE}" "CTranslate2-4.9.5")
         # CPU-only build needs these three submodules (avoid cloning CUDA/CLI deps).
         durian_download_archive(
-            "${DURIAN_GH_PROXY}https://github.com/google/cpu_features/archive/refs/tags/v0.9.0.tar.gz"
+            "${DURIAN_GH_PROXY}https://github.com/google/cpu_features/archive/8a494eb1e158ec2050e5f699a504fbc9b896a43b.tar.gz"
             "${DURIAN_CT2_SRC}/third_party/cpu_features" "ct2_cpu_features")
         durian_download_archive(
-            "${DURIAN_GH_PROXY}https://github.com/google/ruy/archive/refs/tags/0.1.tar.gz"
+            "${DURIAN_GH_PROXY}https://github.com/google/ruy/archive/922de128296c181e812eba5a1038898e04b51253.tar.gz"
             "${DURIAN_CT2_SRC}/third_party/ruy" "ct2_ruy")
         durian_download_archive(
-            "${DURIAN_GH_PROXY}https://github.com/gabime/spdlog/archive/refs/tags/v1.14.1.tar.gz"
+            "${DURIAN_GH_PROXY}https://github.com/gabime/spdlog/archive/27cb4c76708608465c413f6d0e6b8d99a4d84302.tar.gz"
             "${DURIAN_CT2_SRC}/third_party/spdlog" "ct2_spdlog")
     endif()
     set(BUILD_TESTS OFF CACHE BOOL "" FORCE)
@@ -114,9 +126,8 @@ else()
     set(WITH_MKL OFF CACHE BOOL "" FORCE)
     set(WITH_OPENBLAS ON CACHE BOOL "" FORCE)
     set(WITH_DNNL OFF CACHE BOOL "" FORCE)
-    if(NOT WIN32)
-        set(OPENMP_RUNTIME "COMP" CACHE STRING "" FORCE)
-    endif()
+    # All platforms use native OpenMP runtime (MSVC /openmp, GCC libgomp)
+    set(OPENMP_RUNTIME "COMP" CACHE STRING "" FORCE)
     add_subdirectory("${DURIAN_CT2_SRC}" "${DURIAN_DEPS_CACHE}/ct2_build" EXCLUDE_FROM_ALL)
     set(DURIAN_CT2_TARGET ctranslate2)
 endif()
