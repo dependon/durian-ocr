@@ -42,7 +42,7 @@
 
 ## 下载与安装
 
-前往 [Releases](https://github.com/dependon/durian-ocr/releases/latest) 下载最新版本（当前为 **v1.4.1**）：
+前往 [Releases](https://github.com/dependon/durian-ocr/releases/latest) 下载最新版本（当前为 **v1.4.2**）：
 
 | 平台 | 文件 | 说明 |
 |---|---|---|
