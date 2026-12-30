@@ -5,6 +5,7 @@
 #include <QDir>
 #include <QFile>
 #include <QFileInfo>
+#include <QLocale>
 #include <QStringList>
 
 #include <memory>
@@ -23,6 +24,102 @@ struct DirectionModel {
     sentencepiece::SentencePieceProcessor targetSp;
     bool valid = false;
 };
+
+struct ScriptStats {
+    int han = 0;        // 汉字（中日共用）
+    int kana = 0;       // 平假名/片假名
+    int hangul = 0;     // 韩文
+    int latinWords = 0; // 拉丁词数（按连续字母计一个词）
+    int latinLetters = 0;
+    int otherLetters = 0; // 其他文字（西里尔、阿拉伯、泰文等）
+};
+
+bool isHan(uint cp)
+{
+    return (cp >= 0x3400 && cp <= 0x4DBF)
+            || (cp >= 0x4E00 && cp <= 0x9FFF)
+            || (cp >= 0xF900 && cp <= 0xFAFF)
+            || (cp >= 0x20000 && cp <= 0x2FA1F);
+}
+
+bool isKana(uint cp)
+{
+    return (cp >= 0x3040 && cp <= 0x309F)
+            || (cp >= 0x30A0 && cp <= 0x30FF)
+            || (cp >= 0x31F0 && cp <= 0x31FF)
+            || (cp >= 0xFF66 && cp <= 0xFF9D);
+}
+
+bool isHangul(uint cp)
+{
+    return (cp >= 0xAC00 && cp <= 0xD7AF)
+            || (cp >= 0x1100 && cp <= 0x11FF)
+            || (cp >= 0x3130 && cp <= 0x318F);
+}
+
+bool isLatinLetter(uint cp)
+{
+    return (cp >= 'A' && cp <= 'Z')
+            || (cp >= 'a' && cp <= 'z')
+            || (cp >= 0x00C0 && cp <= 0x024F)
+            || (cp >= 0x1E00 && cp <= 0x1EFF);
+}
+
+bool isDigit(uint cp)
+{
+    return cp >= '0' && cp <= '9';
+}
+
+bool isOtherLetter(uint cp)
+{
+    return (cp >= 0x0370 && cp <= 0x03FF)   // 希腊文
+            || (cp >= 0x0400 && cp <= 0x052F)   // 西里尔文
+            || (cp >= 0x0590 && cp <= 0x05FF)   // 希伯来文
+            || (cp >= 0x0600 && cp <= 0x06FF)   // 阿拉伯文
+            || (cp >= 0x0750 && cp <= 0x077F)
+            || (cp >= 0x0900 && cp <= 0x097F)   // 天城文
+            || (cp >= 0x0980 && cp <= 0x09FF)
+            || (cp >= 0x0A00 && cp <= 0x0A7F)
+            || (cp >= 0x0B80 && cp <= 0x0BFF)
+            || (cp >= 0x0C00 && cp <= 0x0C7F)
+            || (cp >= 0x0D00 && cp <= 0x0D7F)
+            || (cp >= 0x0E00 && cp <= 0x0E7F)   // 泰文
+            || (cp >= 0x10A0 && cp <= 0x10FF)   // 格鲁吉亚文
+            || (cp >= 0x1C90 && cp <= 0x1CBF);
+}
+
+ScriptStats analyzeScripts(const QString &text)
+{
+    ScriptStats s;
+    bool inLatinWord = false;
+    const QVector<uint> ucs4 = text.toUcs4();
+    for (uint cp : ucs4) {
+        if (isHan(cp)) {
+            ++s.han;
+            inLatinWord = false;
+        } else if (isKana(cp)) {
+            ++s.kana;
+            inLatinWord = false;
+        } else if (isHangul(cp)) {
+            ++s.hangul;
+            inLatinWord = false;
+        } else if (isLatinLetter(cp)) {
+            ++s.latinLetters;
+            if (!inLatinWord) {
+                ++s.latinWords;
+                inLatinWord = true;
+            }
+        } else if (isDigit(cp)) {
+            // 数字不打断拉丁词（abc123 视为一个词）
+        } else if (isOtherLetter(cp)) {
+            ++s.otherLetters;
+            inLatinWord = false;
+        } else {
+            inLatinWord = false;
+        }
+    }
+    return s;
+}
 
 } // namespace
 
@@ -141,22 +238,74 @@ bool Translator::hasAnyModel() const
     return isLoaded(Direction::Auto);
 }
 
+Translator::Language Translator::detectLanguage(const QString &text)
+{
+    const ScriptStats s = analyzeScripts(text);
+
+    // 日文：含假名，且假名+汉字在文本中占主导（按词数折算，避免少量假名误判）
+    if (s.kana > 0 && (static_cast<double>(s.kana) + s.han) > s.latinWords * 1.5) {
+        return Language::Japanese;
+    }
+    // 韩文：韩文字母数量占优
+    if (s.hangul > 0 && s.hangul >= s.han && s.hangul > s.latinWords) {
+        return Language::Korean;
+    }
+    // 其他文字系统（西里尔/阿拉伯/泰文等）占优
+    if (s.otherLetters > 0
+            && s.otherLetters >= s.latinLetters
+            && s.otherLetters >= s.han) {
+        return Language::Other;
+    }
+
+    // 中文按字计分；英文按词计分并乘权重（一个英文词大致对应一个汉字词）
+    const double zhScore = static_cast<double>(s.han);
+    const double enScore = static_cast<double>(s.latinWords) * 1.5;
+    if (zhScore == 0.0 && enScore == 0.0) {
+        return Language::Unknown;
+    }
+    if (zhScore > enScore) {
+        return Language::Chinese;
+    }
+    if (enScore > zhScore) {
+        return Language::English;
+    }
+    // 中英数量持平：按系统界面语言兜底
+    return QLocale::system().language() == QLocale::Chinese ? Language::Chinese : Language::English;
+}
+
+QString Translator::languageName(Language lang)
+{
+    switch (lang) {
+    case Language::Chinese: return QStringLiteral("中文");
+    case Language::English: return QStringLiteral("英文");
+    case Language::Japanese: return QStringLiteral("日文");
+    case Language::Korean: return QStringLiteral("韩文");
+    case Language::Other: return QStringLiteral("其他语言");
+    default: return QStringLiteral("未知语言");
+    }
+}
+
 Translator::Direction Translator::detectDirection(const QString &text, Direction preferred)
 {
     if (preferred == Direction::ZhToEn || preferred == Direction::EnToZh) {
         return preferred;
     }
-    int cjk = 0;
-    int latin = 0;
-    for (const QChar &ch : text) {
-        const ushort u = ch.unicode();
-        if ((u >= 0x4E00 && u <= 0x9FFF) || (u >= 0x3400 && u <= 0x4DBF)) {
-            ++cjk;
-        } else if ((u >= 'a' && u <= 'z') || (u >= 'A' && u <= 'Z')) {
-            ++latin;
-        }
+    switch (detectLanguage(text)) {
+    case Language::Chinese:
+        return Direction::ZhToEn;
+    case Language::English:
+        return Direction::EnToZh;
+    case Language::Japanese:
+    case Language::Korean:
+        // 日韩文含汉字/东亚文字，方向仅作兜底展示；translate() 会明确提示不支持
+        return Direction::ZhToEn;
+    case Language::Other:
+        return Direction::EnToZh;
+    case Language::Unknown:
+    default:
+        // 纯数字/符号等无法判断语言时，跟随系统界面语言
+        return QLocale::system().language() == QLocale::Chinese ? Direction::ZhToEn : Direction::EnToZh;
     }
-    return cjk > latin ? Direction::ZhToEn : Direction::EnToZh;
 }
 
 QString Translator::directionLabel(Direction dir)
@@ -166,6 +315,18 @@ QString Translator::directionLabel(Direction dir)
     case Direction::EnToZh: return QStringLiteral("English → 简体中文");
     default: return QStringLiteral("自动检测");
     }
+}
+
+QString Translator::translateHint(const QString &text, Direction preferred)
+{
+    if (preferred == Direction::ZhToEn || preferred == Direction::EnToZh) {
+        return directionLabel(preferred);
+    }
+    const Language lang = detectLanguage(text);
+    if (lang == Language::Japanese || lang == Language::Korean || lang == Language::Other) {
+        return QStringLiteral("检测到%1，暂不支持自动翻译").arg(languageName(lang));
+    }
+    return directionLabel(detectDirection(text, preferred));
 }
 
 bool Translator::translate(const QString &text, Direction dir, QString *output, QString *error)
@@ -179,7 +340,17 @@ bool Translator::translate(const QString &text, Direction dir, QString *output, 
         return false;
     }
 
-    const Direction actual = detectDirection(trimmed, dir);
+    Direction actual = dir;
+    if (actual == Direction::Auto) {
+        const Language lang = detectLanguage(trimmed);
+        if (lang == Language::Japanese || lang == Language::Korean || lang == Language::Other) {
+            if (error) {
+                *error = QStringLiteral("检测到%1，当前离线翻译仅支持中文与英文").arg(languageName(lang));
+            }
+            return false;
+        }
+        actual = detectDirection(trimmed, Direction::Auto);
+    }
     DirectionModel *m = nullptr;
     {
         std::lock_guard<std::mutex> lock(m_impl->mutex);

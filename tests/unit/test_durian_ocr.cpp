@@ -144,6 +144,7 @@ private slots:
     void testThemeSwitching();
     void testMainWidgetIntegration();
     void testMainWidgetNoResultState();
+    void testTranslationLanguageDetection();
     void testOfflineTranslation();
 };
 
@@ -573,6 +574,32 @@ void TestDurianOcr::testMainWidgetNoResultState()
     QCOMPARE(countChip->text(), QStringLiteral("0 行"));
 }
 
+void TestDurianOcr::testTranslationLanguageDetection()
+{
+    using Lang = Translator::Language;
+    using Dir = Translator::Direction;
+
+    QVERIFY(Translator::detectLanguage(QStringLiteral("你好世界")) == Lang::Chinese);
+    QVERIFY(Translator::detectLanguage(QStringLiteral("Hello world")) == Lang::English);
+    // 混合文本按“汉字数 vs 英文词数”加权判断，避免少量英文单词压过中文
+    QVERIFY(Translator::detectLanguage(QStringLiteral("请把 this file 打开")) == Lang::Chinese);
+    QVERIFY(Translator::detectLanguage(QStringLiteral("This is a 中文 test")) == Lang::English);
+    QVERIFY(Translator::detectLanguage(QStringLiteral("こんにちは世界")) == Lang::Japanese);
+    QVERIFY(Translator::detectLanguage(QStringLiteral("안녕하세요")) == Lang::Korean);
+    QVERIFY(Translator::detectLanguage(QStringLiteral("Привет мир")) == Lang::Other);
+    QVERIFY(Translator::detectLanguage(QStringLiteral("12345 !!!")) == Lang::Unknown);
+
+    QVERIFY(Translator::detectDirection(QStringLiteral("你好世界")) == Dir::ZhToEn);
+    QVERIFY(Translator::detectDirection(QStringLiteral("Hello world")) == Dir::EnToZh);
+    QVERIFY(Translator::detectDirection(QStringLiteral("请把 this file 打开")) == Dir::ZhToEn);
+    // 显式指定方向时优先于自动检测
+    QVERIFY(Translator::detectDirection(QStringLiteral("你好"), Dir::EnToZh) == Dir::EnToZh);
+
+    QVERIFY(Translator::translateHint(QStringLiteral("你好世界")).contains(QStringLiteral("English")));
+    QVERIFY(Translator::translateHint(QStringLiteral("Hello world")).contains(QStringLiteral("简体中文")));
+    QVERIFY(Translator::translateHint(QStringLiteral("こんにちは")).contains(QStringLiteral("日文")));
+}
+
 void TestDurianOcr::testOfflineTranslation()
 {
     Translator *translator = Translator::instance();
@@ -590,6 +617,19 @@ void TestDurianOcr::testOfflineTranslation()
     if (translator->isLoaded(Translator::Direction::EnToZh)) {
         QVERIFY2(translator->translate(QStringLiteral("Hello world"), Translator::Direction::EnToZh, &output, &error), qPrintable(error));
         QVERIFY2(output.contains(QStringLiteral("你好")) || output.contains(QStringLiteral("世界")), qPrintable(output));
+    }
+
+    // 自动方向：根据文本语言自动选择中→英 / 英→中
+    if (translator->hasAnyModel()) {
+        QVERIFY2(translator->translate(QStringLiteral("你好世界"), Translator::Direction::Auto, &output, &error), qPrintable(error));
+        QVERIFY2(output.contains("world", Qt::CaseInsensitive), qPrintable(output));
+
+        QVERIFY2(translator->translate(QStringLiteral("Hello world"), Translator::Direction::Auto, &output, &error), qPrintable(error));
+        QVERIFY2(output.contains(QStringLiteral("你好")) || output.contains(QStringLiteral("世界")), qPrintable(output));
+
+        // 不支持的语言应明确报错，而不是用错误模型硬翻
+        QVERIFY(!translator->translate(QStringLiteral("こんにちは"), Translator::Direction::Auto, &output, &error));
+        QVERIFY2(error.contains(QStringLiteral("日文")), qPrintable(error));
     }
 }
 

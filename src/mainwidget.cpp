@@ -1018,7 +1018,7 @@ void MainWidget::slotTranslate()
 
     const QString input = m_sourceText;
     const Translator::Direction preferred = Translator::Direction::Auto;
-    const QString dirLabel = Translator::directionLabel(Translator::detectDirection(input, preferred));
+    const QString dirLabel = Translator::translateHint(input, preferred);
     QThread *worker = QThread::create([this, input, preferred, dirLabel]() {
         QString out, error;
         const bool ok = Translator::instance()->translate(input, preferred, &out, &error);
