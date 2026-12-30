@@ -8,6 +8,7 @@
 #include <QLocale>
 #include <QStringList>
 
+#include <algorithm>
 #include <memory>
 #include <mutex>
 #include <string>
@@ -373,7 +374,9 @@ bool Translator::translate(const QString &text, Direction dir, QString *output, 
 
         ctranslate2::TranslationOptions opts;
         opts.beam_size = 4;
-        opts.max_decoding_length = 256;
+        // 输出长度随输入增长，避免长文档译文被截断（Marian 位置编码上限约 512）
+        opts.max_decoding_length = static_cast<int>(
+                    std::min<size_t>(512, std::max<size_t>(256, tokens.size() * 2 + 32)));
         auto results = m->translator->translate_batch({tokens}, opts);
         if (results.empty() || results[0].hypotheses.empty()) {
             if (error) *error = QStringLiteral("翻译未返回结果");
