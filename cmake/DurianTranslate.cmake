@@ -104,8 +104,10 @@ endif()
 # ---------- OpenBLAS (required for CTranslate2 CPU SGEMM) ----------
 # Prefer a system OpenBLAS; otherwise download/build a local copy so CI needs
 # no extra OS packages.
-find_path(DURIAN_SYS_OB_INCLUDE cblas.h)
-find_library(DURIAN_SYS_OB_LIB NAMES openblas libopenblas libopenblas.dll.a libopenblas64_)
+find_path(DURIAN_SYS_OB_INCLUDE cblas.h
+    HINTS /usr/include/openblas /usr/local/include/openblas)
+find_library(DURIAN_SYS_OB_LIB NAMES openblas libopenblas libopenblas.dll.a libopenblas64_
+    HINTS /usr/lib64 /usr/lib /usr/local/lib64 /usr/local/lib)
 option(DURIAN_FORCE_BUILD_OPENBLAS "Build OpenBLAS locally even if a system one exists" OFF)
 if(NOT DURIAN_FORCE_BUILD_OPENBLAS AND DURIAN_SYS_OB_INCLUDE AND DURIAN_SYS_OB_LIB)
     set(OPENBLAS_INCLUDE_DIR "${DURIAN_SYS_OB_INCLUDE}" CACHE PATH "" FORCE)
