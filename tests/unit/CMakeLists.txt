@@ -78,6 +78,9 @@ target_link_libraries(durian-ocr-tests PRIVATE
 
 if(DURIAN_TRANSLATE_ENABLED)
     target_link_libraries(durian-ocr-tests PRIVATE ${DURIAN_CT2_TARGET} ${DURIAN_SPM_TARGET})
+    if(OPENBLAS_LIBRARY)
+        target_link_libraries(durian-ocr-tests PRIVATE ${OPENBLAS_LIBRARY})
+    endif()
     if(WIN32)
         add_custom_command(TARGET durian-ocr-tests POST_BUILD
             COMMAND ${CMAKE_COMMAND} -E copy_if_different
