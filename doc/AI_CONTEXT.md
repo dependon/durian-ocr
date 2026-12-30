@@ -29,6 +29,7 @@ durian-ocr 是一款基于 **Qt + ncnn + OpenCV** 的本地 OCR 软件（原 Dee
 - 图片叠加文字层复制：识别完成后，可直接在左侧图片上点击某行复制整行、拖选任意字符范围复制、`Ctrl+C` / `Ctrl+A`、右键菜单复制等。
 - 右侧结果面板：显示纯文本识别结果，支持复制、导出 TXT。
 - 语言选择：按系统界面语言默认选择语言，也可在界面下拉框切换（PP-OCRv5 单模型多语种，切换语言不再重新加载模型）。
+- 离线翻译：结果卡翻译按钮整篇翻译（中→英 / 英→中），译文页可返回原文、复制/导出，翻译语言自动识别（`Translator::detectLanguage`）。
 - 基础图片操作：自适应窗口/图片、滚轮缩放、`Ctrl+=` / `Ctrl+-`、空白处拖动平移、旋转图片。
 
 ## 3. 目录结构
@@ -65,7 +66,12 @@ durian-ocr/
 ├── .github/
 │   ├── workflows/ci.yml        # GitHub Actions：测试 + Windows 打包 + Linux AppImage
 │   └── scripts/build_manylinux.sh  # manylinux2014(glibc 2.17) 编译并生成 AppImage
-└── doc/AI_CONTEXT.md           # 本文件
+├── README.md                   # 项目介绍、功能、最新截图、下载、使用与构建文档
+├── scripts/fetch_translate_models.py # 下载离线翻译模型（不入库）
+└── doc/
+    ├── AI_CONTEXT.md           # 本文件
+    ├── design/ui-redesign.html # 界面重做设计稿（浅/深色 token）
+    └── screenshots/            # README 最新版截图（01-ocr-light … 09-no-result）
 ```
 
 ## 4. 核心数据与接口
@@ -75,7 +81,7 @@ durian-ocr/
 - `PaddleOCRApp::getRecogitionResult(const QImage &)`：旧接口，返回拼接后的纯文本，内部复用新接口。
 - `Details::runWithBoxes(const cv::Mat &)`：检测 + 识别，输出 `TextLineResult{box, text}`，过滤空识别行；`Details::run()` 保留兼容。
 - 模型根目录由 `durianModelRootPath()` 查找，顺序：可执行文件同级 `assets/model` → `model` → 当前目录 `assets/model` → `../assets/model` → 安装目录 `../share/durian-ocr/model` → Linux `/usr/share/durian-ocr/model`。
-- `Translator`（`src/translate/translator.*`）：完全离线的神经翻译（OPUS-MT zh↔en，CTranslate2 int8 + SentencePiece），方向按文本自动检测（Auto / ZhToEn / EnToZh；`Translator::detectLanguage` 用 Unicode 文种统计+中英混合词权重识别中/英/日/韩/其他，自动选中→英或英→中，日/韩/其他语言明确报错），UI 入口在结果卡「翻译」按钮，译文页支持「返回原文」与复制/导出；模型从 `assets/translate/{zh_en,en_zh}` 加载，由 `scripts/fetch_translate_models.py` 在构建/打包时下载（不进 git）。注意：Marian/OPUS-MT 源输入必须以 `</s>` 结尾，否则输出会退化成重复词。
+- `Translator`（`src/translate/translator.*`）：完全离线的神经翻译（OPUS-MT zh↔en，CTranslate2 int8 + SentencePiece），方向按文本自动检测（Auto / ZhToEn / EnToZh；`Translator::detectLanguage` 用 Unicode 文种统计+中英混合词权重识别中/英/日/韩/其他，自动选中→英或英→中，日/韩/其他语言明确报错；`max_decoding_length` 随输入 token 数增长，上限 512），UI 入口在结果卡「翻译」按钮，译文页支持「返回原文」与复制/导出；模型从 `assets/translate/{zh_en,en_zh}` 加载，由 `scripts/fetch_translate_models.py` 在构建/打包时下载（不进 git）。注意：Marian/OPUS-MT 源输入必须以 `</s>` 结尾，否则输出会退化成重复词。
 - 默认语言由 `PaddleOCRApp::getSystemLang()` 判断：优先 `QLocale::system().uiLanguages()`（不受 `LANG/LC_ALL` 干扰），`zh-Hans/zh-CN/zh-SG` → 简体，`zh-Hant/zh-TW/zh-HK/zh-MO` → 繁体，其余 → 英文。
 
 ## 5. 构建
@@ -140,8 +146,11 @@ Linux 下主程序还会编译 `src/service/` 的 D-Bus 适配代码并链接 `Q
    - 空状态布局（拖放区、打开/粘贴按钮、标题栏语言下拉 3 项、无图时隐藏打开按钮）；
    - 浅色 / 深色主题切换（QSS 颜色 token 校验、结果文本/卡片颜色随主题变化）；
    - 无结果状态（纯白图片 → 无结果页、0 行、复制禁用）。
+9. 翻译相关：
+   - 语言识别（中/英/日/韩/其他/数字符号、中英混合文本加权、方向自动选择与提示文案）；
+   - 离线翻译中→英、英→中、Auto 自动方向、日文不支持时报错。
 
-当前共 18 项测试（`Totals: 18 passed`）。
+当前共 20 项测试（`Totals: 20 passed`，含 `testTranslationLanguageDetection` 与 `testOfflineTranslation`）。
 
 运行方式（Windows）：
 
@@ -180,7 +189,7 @@ Linux AppImage 兼容性说明：
   - 用 `QT_QPA_PLATFORM=offscreen ... --version` 做冒烟测试；
   - 扫描 AppDir 内所有 ELF 的 `GLIBC_*` 符号版本，若超过 2.17 则构建失败；
   - 下载官方自包含 `appimagetool` 生成单文件 AppImage。由于 linuxdeploy 官方二进制依赖较新的 glibc，本流程不使用 linuxdeploy，而是在旧 glibc 容器中手工组装 AppDir。
-- 3rdparty 在 CI 中通过 `actions/cache` 缓存（key 含构建脚本与 opencv 选项/补丁哈希）。
+- 3rdparty 在 CI 中通过 `actions/cache` 缓存（key 含 ncnn 版本标识 `ncnn20261020`、构建脚本与 opencv 选项/补丁哈希）。
 
 ## 8. 开发约定
 

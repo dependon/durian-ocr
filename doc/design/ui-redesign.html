@@ -1034,6 +1034,28 @@
     </div>
   </section>
 
+  <!-- ===================== TRANSLATION PAGE ===================== -->
+  <section class="block">
+    <div class="sec-head">
+      <div>
+        <div class="sec-index">05 · 后续落地</div>
+        <h2 class="sec-title">离线翻译页（v1.4 已实现）</h2>
+      </div>
+      <p class="sec-desc">结果卡头部新增翻译按钮，沿用同一套暖纸视觉与浅 / 深色 token；译文页复用结果卡结构：标题改为「离线翻译」、方向 chip（如「简体中文 → English」/「English → 简体中文」）、「返回原文」按钮、译文正文与复制 / 导出操作。</p>
+    </div>
+    <div class="impl-grid">
+      <div class="impl-card" style="grid-column:1 / -1">
+        <h3>实现对照</h3>
+        <ul>
+          <li>结果卡头部：翻译（地球图标）· 复制全文 · 导出 TXT 同一行排列；识别完成后才启用。</li>
+          <li>翻译中：标题显示「离线翻译」，方向标签显示「正在本地翻译…」；完成后显示自动识别出的方向。</li>
+          <li>自动语言识别：中文 / 英文 / 中英混合按汉字数与英文词数加权判断方向；日 / 韩 / 其他语言明确提示暂不支持。</li>
+          <li>实际界面截图：见 <code>doc/screenshots/04-translate-light.png</code>、<code>05-translate-dark.png</code>、<code>06-translate-en-zh.png</code>。</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
   <div class="doc-footer">榴莲 OCR · 界面重设计稿 v1.1 · 2026-12-28 · 浅色 / 深色双主题与关键状态已同步落地（Qt Widgets + QSS）</div>
 </div>
 
