@@ -74,4 +74,5 @@ private:
     Details *ocrDetails;
 
     std::atomic_bool m_isRunning;
+    Languages m_language = UNKNOWN;
 };

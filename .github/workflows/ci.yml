@@ -27,7 +27,7 @@ jobs:
           path: |
             3rdparty/ncnn/build_win/install
             3rdparty/opencv-4.5.4/build_win/install
-          key: ${{ runner.os }}-3rdparty-${{ hashFiles('build_windows.bat', 'build3rdparty.sh', '3rdparty/opencv-mobile/opencv4_cmake_options.txt', '3rdparty/opencv-mobile/opencv-4.5.4-*.patch') }}
+          key: ${{ runner.os }}-3rdparty-ncnn20261020-${{ hashFiles('build_windows.bat', 'build3rdparty.sh', '3rdparty/opencv-mobile/opencv4_cmake_options.txt', '3rdparty/opencv-mobile/opencv-4.5.4-*.patch') }}
 
       - name: Install Qt 6
         uses: jurplel/install-qt-action@v4
@@ -63,7 +63,7 @@ jobs:
         shell: pwsh
         run: |
           if (-not (Test-Path "build_win\bin\durian-ocr.exe")) { throw "durian-ocr.exe not found" }
-          if (-not (Test-Path "build_win\bin\assets\model\det.bin")) { throw "models not deployed" }
+          if (-not (Test-Path "build_win\bin\assets\model\PP_OCRv5_mobile_det.ncnn.bin")) { throw "models not deployed" }
           Compress-Archive -Path "build_win\bin\*" -DestinationPath "durian-ocr-windows-x64.zip" -Force
           Get-Item "durian-ocr-windows-x64.zip" | Select-Object Name, Length
 
@@ -87,7 +87,7 @@ jobs:
           path: |
             3rdparty/ncnn/build/install
             3rdparty/opencv-4.5.4/build/install
-          key: ${{ runner.os }}-3rdparty-${{ hashFiles('build_windows.bat', 'build3rdparty.sh', '3rdparty/opencv-mobile/opencv4_cmake_options.txt', '3rdparty/opencv-mobile/opencv-4.5.4-*.patch') }}
+          key: ${{ runner.os }}-3rdparty-ncnn20261020-${{ hashFiles('build_windows.bat', 'build3rdparty.sh', '3rdparty/opencv-mobile/opencv4_cmake_options.txt', '3rdparty/opencv-mobile/opencv-4.5.4-*.patch') }}
 
       - name: Install dependencies
         run: |

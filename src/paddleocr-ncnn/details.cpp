@@ -30,9 +30,44 @@
 #include <QString>
 #include <QDebug>
 
-#ifdef IN_TEST
-#include <QStandardPaths>
-#endif
+namespace {
+
+// 兼容两种 ncnn 模型格式：文本 .param 使用 load_param，二进制 .param.bin 使用 load_param_bin
+bool loadNcnnModel(ncnn::Net *net, const QString &paramPath, const QString &binPath)
+{
+    if (!QFile::exists(paramPath) || !QFile::exists(binPath)) {
+        qDebug() << "Model files not found:" << paramPath << binPath;
+        return false;
+    }
+
+    const int paramRet = paramPath.endsWith(QLatin1String(".param"), Qt::CaseInsensitive)
+            ? net->load_param(paramPath.toStdString().c_str())
+            : net->load_param_bin(paramPath.toStdString().c_str());
+    if (paramRet != 0) {
+        qDebug() << "Failed to load model param:" << paramPath << "ret =" << paramRet;
+        return false;
+    }
+    const int modelRet = net->load_model(binPath.toStdString().c_str());
+    if (modelRet != 0) {
+        qDebug() << "Failed to load model weights:" << binPath << "ret =" << modelRet;
+        return false;
+    }
+    return true;
+}
+
+std::string firstInputName(const ncnn::Net *net, const char *fallback)
+{
+    const std::vector<const char *> &names = net->input_names();
+    return names.empty() ? std::string(fallback) : std::string(names[0]);
+}
+
+std::string firstOutputName(const ncnn::Net *net, const char *fallback)
+{
+    const std::vector<const char *> &names = net->output_names();
+    return names.empty() ? std::string(fallback) : std::string(names[0]);
+}
+
+} // namespace
 
 std::vector<std::vector<std::vector<int>>> Details::detectText(const cv::Mat &src, float thresh, float boxThresh, float unclipRatio)
 {
@@ -83,9 +118,12 @@ std::vector<std::vector<std::vector<int>>> Details::detectText(const cv::Mat &sr
     in_pad.substract_mean_normalize(meanValues, normValues);
     ncnn::Extractor extractor = detNet->create_extractor();
 
-    extractor.input(0, in_pad);
+    extractor.input(detInputName.c_str(), in_pad);
     ncnn::Mat out;
-    extractor.extract(137, out);
+    extractor.extract(detOutputName.c_str(), out);
+    if (out.empty()) {
+        return {};
+    }
 
     //解码位置数据
     //注意：thresh, boxThresh, unclipRatio三个参数将极大影响解码效果，进而会影响后面识别网络的输出结果
@@ -128,7 +166,11 @@ std::string Details::ctcDecode(const std::vector<float> &recNetOutputData, int h
         size_t maxIndex = 0;
         maxIndex = utilityTool.argmax(recNetOutputData.begin() + i * w, recNetOutputData.begin() + i * w + w);
         if (maxIndex > 0 && (i == 0 || maxIndex != lastIndex)) { //CTC特性：连续相同即判定为同一个字
-            text.append(keys[static_cast<size_t>(maxIndex)]);
+            if (maxIndex < keys.size()) {
+                text.append(keys[static_cast<size_t>(maxIndex)]);
+            } else {
+                text.push_back(' ');
+            }
         }
         lastIndex = maxIndex;
     }
@@ -143,18 +185,13 @@ std::vector<std::string> Details::recognizeTexts(const std::vector<cv::Mat> &det
     //带LSTM的模型在外面开多线程加速效果会比在里面开多线程加速好
     #pragma omp parallel for num_threads(2)
     for (int i = 0; i < size; ++i) {
-        //输入图片固定高度32
-        float ratio = static_cast<float>(detectImg[i].cols) / static_cast<float>(detectImg[i].rows);
-        int imgW = static_cast<int>(32 * ratio);
-        int resize_w;
-        if (ceilf(32 * ratio) > imgW)
-            resize_w = imgW;
-        else
-            resize_w = static_cast<int>(ceilf(32 * ratio));
+        // PP-OCRv5 识别模型输入高度固定 48，宽度按比例缩放（动态宽度）
+        const int inputH = 48;
+        const float ratio = static_cast<float>(detectImg[i].cols) / static_cast<float>(detectImg[i].rows);
+        const int resize_w = std::max(1, static_cast<int>(ceilf(inputH * ratio)));
 
         cv::Mat stdMat;
-        cv::resize(detectImg[i], stdMat, cv::Size(resize_w, 32), 0, 0, cv::INTER_LINEAR);
-        cv::copyMakeBorder(stdMat, stdMat, 0, 0, 0, int(imgW - stdMat.cols), cv::BORDER_CONSTANT, {127, 127, 127});
+        cv::resize(detectImg[i], stdMat, cv::Size(resize_w, inputH), 0, 0, cv::INTER_LINEAR);
 
         //保存传入的检测结果，debug用
         /*static int i = 0;
@@ -168,40 +205,41 @@ std::vector<std::string> Details::recognizeTexts(const std::vector<cv::Mat> &det
         input.substract_mean_normalize(mean_vals, norm_vals);
 
         ncnn::Extractor extractor = recNet->create_extractor();
-        extractor.input(0, input);
+        extractor.input(recInputName.c_str(), input);
         ncnn::Mat out;
-        extractor.extract(recOutIndex, out);
+        extractor.extract(recOutputName.c_str(), out);
+        if (out.empty()) {
+            textLines[i].clear();
+            continue;
+        }
 
-        //读取数据，执行CTC算法解析数据
-        float *floatArray = static_cast<float *>(out.data);
-        std::vector<float> recNetOutputData(floatArray, floatArray + out.h * out.w);
-        textLines[i] = ctcDecode(recNetOutputData, out.h, out.w);
+        // PP-OCRv5 识别模型输出为 类别数 x 时间步（h=时间步，w=字符类别数）
+        if (out.h > 0 && out.w > 0) {
+            const float *floatArray = static_cast<const float *>(out.data);
+            std::vector<float> recNetOutputData(floatArray, floatArray + out.h * out.w);
+            textLines[i] = ctcDecode(recNetOutputData, out.h, out.w);
+        }
     }
 
     return textLines;
 }
 
-Details::Details(const char *recParamPath, const char *recBinPath, const std::vector<std::string> &dict, int recOut)
+Details::Details(const char *recParamPath, const char *recBinPath, const std::vector<std::string> &dict)
 {
     ncnn::Option opt;
     opt.lightmode = true; //最小化内存占用
     opt.num_threads = 2;  //神经网络推理过程中最多只开2个线程
 
-    //初始化检测网络
+    //初始化检测网络（PP-OCRv5 mobile det）
     detNet = new ncnn::Net;
     detNet->opt = opt;
-#ifdef IN_TEST
-    detNet->load_param_bin((QStandardPaths::writableLocation(QStandardPaths::PicturesLocation) + "/ocr_test/testResource/det.param.bin").toStdString().c_str());
-    detNet->load_model((QStandardPaths::writableLocation(QStandardPaths::PicturesLocation) + "/ocr_test/testResource/det.bin").toStdString().c_str());
-#else
-    const QString modelRoot = durianModelRootPath();
-    const QString detParamPath = modelRoot + "det.param.bin";
-    const QString detBinPath = modelRoot + "det.bin";
-    detNet->load_param_bin(detParamPath.toStdString().c_str());
-    detNet->load_model(detBinPath.toStdString().c_str());
-#endif
 
-    //初始化识别网络
+    const QString modelRoot = durianModelRootPath();
+    const QString detParamPath = modelRoot + "PP_OCRv5_mobile_det.ncnn.param";
+    const QString detBinPath = modelRoot + "PP_OCRv5_mobile_det.ncnn.bin";
+    loadNcnnModel(detNet, detParamPath, detBinPath);
+
+    //初始化识别网络（PP-OCRv5 mobile rec）
     recNet = new ncnn::Net;
     recNet->opt = opt;
 
@@ -211,9 +249,8 @@ Details::Details(const char *recParamPath, const char *recBinPath, const std::ve
 
     // 如果传入的文件不存在，尝试在模型根目录下按文件名查找
     if (!QFile::exists(finalParamPath) || !QFile::exists(finalBinPath)) {
-        const QString modelRoot = durianModelRootPath();
-        QString fallbackParam = modelRoot + QFileInfo(finalParamPath).fileName();
-        QString fallbackBin = modelRoot + QFileInfo(finalBinPath).fileName();
+        const QString fallbackParam = modelRoot + QFileInfo(finalParamPath).fileName();
+        const QString fallbackBin = modelRoot + QFileInfo(finalBinPath).fileName();
 
         if (QFile::exists(fallbackParam) && QFile::exists(fallbackBin)) {
             finalParamPath = fallbackParam;
@@ -223,18 +260,16 @@ Details::Details(const char *recParamPath, const char *recBinPath, const std::ve
     }
 
     // 加载识别模型
-    if (QFile::exists(finalParamPath) && QFile::exists(finalBinPath)) {
-        recNet->load_param_bin(finalParamPath.toStdString().c_str());
-        recNet->load_model(finalBinPath.toStdString().c_str());
-    } else {
-        qDebug() << "Recognition model files not found in both locations:" << finalParamPath << finalBinPath;
-    }
+    loadNcnnModel(recNet, finalParamPath, finalBinPath);
+
+    // 输入输出 blob 名优先从模型读取（PP-OCRv5 为 in0/out0），读不到时回退到默认名
+    detInputName = firstInputName(detNet, "in0");
+    detOutputName = firstOutputName(detNet, "out0");
+    recInputName = firstInputName(recNet, "in0");
+    recOutputName = firstOutputName(recNet, "out0");
 
     //加载字典
     keys = dict;
-
-    //设置识别结果位置
-    recOutIndex = recOut;
 }
 
 Details::~Details()

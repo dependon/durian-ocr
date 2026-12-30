@@ -29,9 +29,10 @@
 #include <QFileInfo>
 #include <QTextStream>
 #include <QtDebug>
-
-#ifdef IN_TEST
-#include <QStandardPaths>
+#if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
+#include <QStringConverter>
+#else
+#include <QTextCodec>
 #endif
 
 PaddleOCRApp *PaddleOCRApp::instance()
@@ -104,7 +105,7 @@ QString durianModelRootPath()
 #endif
     for (const QString &dir : candidates) {
         const QString normalized = QDir(dir).absolutePath() + "/";
-        if (QFileInfo::exists(normalized + "det.bin")) {
+        if (QFileInfo::exists(normalized + "PP_OCRv5_mobile_det.ncnn.bin")) {
             return normalized;
         }
     }
@@ -119,37 +120,17 @@ PaddleOCRApp::PaddleOCRApp()
     m_isRunning = false;
 
     //初始化识别模型路径
-    //检测模型是全语种通用，不需要初始化
-    QString rootPath = durianModelRootPath();
-    QString paramPath;  //模型结构文件路径
-    QString binPath;    //权重文件路径
-    QString dictPath;   //字典文件路径
-    int recOutIndex = 0;//识别模型的输出位置（需要预先确认好，然后写进程序里）
-    switch (getSystemLang()) {
-    default: //使用英语
-        paramPath = rootPath + "rec_eng.param.bin";
-        binPath = rootPath + "rec_eng.bin";
-        dictPath = "://assets/dict/dict_eng.txt";
-        recOutIndex = 146;
-        break;
-    case Languages::CHI_TRA: //使用繁中
-        paramPath = rootPath + "rec_chi_tra.param.bin";
-        binPath = rootPath + "rec_chi_tra.bin";
-        dictPath = "://assets/dict/dict_chi_tra.txt";
-        recOutIndex = 146;
-        break;
-    case Languages::CHI_SIM: //使用简中
-        paramPath = rootPath + "rec_chi_sim.param.bin";
-        binPath = rootPath + "rec_chi_sim.bin";
-        dictPath = "://assets/dict/dict_chi_sim.txt";
-        recOutIndex = 78;
-        break;
-    }
+    //PP-OCRv5 的检测与识别模型均为多语种通用，简体/繁体/英文共用同一套模型，
+    //语言枚举仍保留用于界面展示和系统语言判断
+    const QString rootPath = durianModelRootPath();
+    const QString recParamPath = rootPath + "PP_OCRv5_mobile_rec.ncnn.param";
+    const QString recBinPath = rootPath + "PP_OCRv5_mobile_rec.ncnn.bin";
+    const QString dictPath = "://assets/dict/ppocrv5_dict.txt";
 
     auto dict = loadDict(dictPath);
 
     //初始化神经网络
-    ocrDetails = new Details(paramPath.toStdString().c_str(), binPath.toStdString().c_str(), dict, recOutIndex);
+    ocrDetails = new Details(recParamPath.toStdString().c_str(), recBinPath.toStdString().c_str(), dict);
 }
 
 PaddleOCRApp::~PaddleOCRApp()
@@ -163,12 +144,17 @@ std::vector<std::string> PaddleOCRApp::loadDict(const QString &dictPath)
     QFile qrcFile(dictPath);
     qrcFile.open(QIODevice::ReadOnly);
     QTextStream stream(&qrcFile);
+#if QT_VERSION >= QT_VERSION_CHECK(6, 0, 0)
+    stream.setEncoding(QStringConverter::Utf8);
+#else
+    stream.setCodec("UTF-8");
+#endif
     std::vector<std::string> result;
     result.push_back("#");
-    while (1) {
-        auto temp = stream.readLine();
+    while (!stream.atEnd()) {
+        const QString temp = stream.readLine();
         if (temp.isEmpty()) {
-            break;
+            continue;
         }
         result.push_back(temp.toStdString());
     }
@@ -218,43 +204,7 @@ QString PaddleOCRApp::getRecogitionResult(const QImage &image)
 
 void PaddleOCRApp::setLanguages(PaddleOCRApp::Languages data)
 {
-
-    if (ocrDetails)
-    {
-        delete ocrDetails;
-        ocrDetails = nullptr;
-    }
-
-    //初始化识别模型路径
-    //检测模型是全语种通用，不需要初始化
-    QString rootPath = durianModelRootPath();
-    QString paramPath;  //模型结构文件路径
-    QString binPath;    //权重文件路径
-    QString dictPath;   //字典文件路径
-    int recOutIndex = 0;//识别模型的输出位置（需要预先确认好，然后写进程序里）
-    switch (data) {
-    case Languages::CHI_TRA: //使用繁中
-        paramPath = rootPath + "rec_chi_tra.param.bin";
-        binPath = rootPath + "rec_chi_tra.bin";
-        dictPath = "://assets/dict/dict_chi_tra.txt";
-        recOutIndex = 146;
-        break;
-    case Languages::CHI_SIM: //使用简中
-        paramPath = rootPath + "rec_chi_sim.param.bin";
-        binPath = rootPath + "rec_chi_sim.bin";
-        dictPath = "://assets/dict/dict_chi_sim.txt";
-        recOutIndex = 78;
-        break;
-    default: //使用英语
-        paramPath = rootPath + "rec_eng.param.bin";
-        binPath = rootPath + "rec_eng.bin";
-        dictPath = "://assets/dict/dict_eng.txt";
-        recOutIndex = 146;
-        break;
-    }
-
-    auto dict = loadDict(dictPath);
-
-    //初始化神经网络
-    ocrDetails = new Details(paramPath.toStdString().c_str(), binPath.toStdString().c_str(), dict, recOutIndex);
+    //PP-OCRv5 的识别模型同时支持简体中文、繁体中文、英文和日文，
+    //切换语言不再需要重新加载模型，这里仅记录当前选择
+    m_language = data;
 }

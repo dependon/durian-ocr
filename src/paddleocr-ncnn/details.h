@@ -43,7 +43,7 @@ public:
         std::string text;
     };
 
-    Details(const char *recParamPath, const char *recBinPath, const std::vector<std::string> &dict, int recOut);
+    Details(const char *recParamPath, const char *recBinPath, const std::vector<std::string> &dict);
     ~Details();
 
     std::vector<std::string> run(const cv::Mat matrix);
@@ -57,7 +57,10 @@ private:
     ncnn::Net *detNet; //检测网络
     ncnn::Net *recNet; //识别网络
     std::vector<std::string> keys; //字典
-    int recOutIndex; //识别结果输出位置，默认的MobileNetV3模型出来的都是146
+    std::string detInputName;  //检测模型输入 blob 名（PP-OCRv5 为 in0）
+    std::string detOutputName; //检测模型输出 blob 名（PP-OCRv5 为 out0）
+    std::string recInputName;  //识别模型输入 blob 名
+    std::string recOutputName; //识别模型输出 blob 名
 
     PaddleOCR::PostProcessor postProcessor;
     PaddleOCR::Utility utilityTool;

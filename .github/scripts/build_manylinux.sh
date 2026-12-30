@@ -117,7 +117,8 @@ mkdir -p "$APP_DIR/usr/lib/qt5/plugins"
 
 DESTDIR="$APP_DIR" cmake --install build_app
 test -x "$APP_DIR/usr/bin/durian-ocr"
-test -f "$APP_DIR/usr/share/durian-ocr/model/det.bin"
+test -f "$APP_DIR/usr/share/durian-ocr/model/PP_OCRv5_mobile_det.ncnn.bin"
+test -f "$APP_DIR/usr/share/durian-ocr/model/PP_OCRv5_mobile_rec.ncnn.bin"
 if [ -d /work/assets/translate ]; then
     cp -a /work/assets/translate "$APP_DIR/usr/share/durian-ocr/"
 fi

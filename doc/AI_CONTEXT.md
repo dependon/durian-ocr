@@ -25,10 +25,10 @@ git push origin master
 
 durian-ocr 是一款基于 **Qt + ncnn + OpenCV** 的本地 OCR 软件（原 Deepin OCR 移植/重构版本），支持 Linux 与 Windows：
 
-- 离线文字识别：PaddleOCR 检测模型 + 识别模型（简体中文 / 繁体中文 / 英文），模型位于 `assets/model/`，字典通过 `resource.qrc` 内嵌资源加载。
+- 离线文字识别：PP-OCRv5 mobile 检测/识别模型（单套识别模型同时支持简体中文、繁体中文、英文、日文，ncnn 运行库为 20261020），模型位于 `assets/model/`（`PP_OCRv5_mobile_det.ncnn.param/.bin`、`PP_OCRv5_mobile_rec.ncnn.param/.bin`），字典 `assets/dict/ppocrv5_dict.txt` 通过 `resource.qrc` 内嵌资源加载。
 - 图片叠加文字层复制：识别完成后，可直接在左侧图片上点击某行复制整行、拖选任意字符范围复制、`Ctrl+C` / `Ctrl+A`、右键菜单复制等。
 - 右侧结果面板：显示纯文本识别结果，支持复制、导出 TXT。
-- 语言选择：按系统界面语言默认选择模型，也可在界面下拉框切换。
+- 语言选择：按系统界面语言默认选择语言，也可在界面下拉框切换（PP-OCRv5 单模型多语种，切换语言不再重新加载模型）。
 - 基础图片操作：自适应窗口/图片、滚轮缩放、`Ctrl+=` / `Ctrl+-`、空白处拖动平移、旋转图片。
 
 ## 3. 目录结构
@@ -122,12 +122,12 @@ Linux 下主程序还会编译 `src/service/` 的 D-Bus 适配代码并链接 `Q
 
 覆盖内容：
 
-1. 模型文件与路径：所有 det/rec 模型文件存在。
+1. 模型文件与路径：PP-OCRv5 det/rec 模型文件与内嵌字典存在。
 2. `Utility::GetAllFiles` 目录/单文件遍历。
 3. 系统语言检测返回值合法。
 4. OCR 结构化结果：行数、四边形坐标合法性、图片范围、顶点顺序、关键字（是否满足/测试环境/amd64/PASS）。
 5. 旧 `getRecogitionResult` 接口与新接口一致性。
-6. 语言切换：简中/繁中/英文模型可切换并重新识别。
+6. 语言切换：简中/繁中/英文切换不报错，识别结果正常。
 7. `ImageView` 文字层：
    - 单击整行复制；
    - 跨行拖选；

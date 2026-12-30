@@ -166,14 +166,14 @@ void TestDurianOcr::testModelFilesAndPaths()
     QVERIFY(!root.isEmpty());
     QVERIFY(root.endsWith(QLatin1Char('/')));
     const QStringList requiredFiles = {
-        QStringLiteral("det.param.bin"), QStringLiteral("det.bin"),
-        QStringLiteral("rec_chi_sim.param.bin"), QStringLiteral("rec_chi_sim.bin"),
-        QStringLiteral("rec_chi_tra.param.bin"), QStringLiteral("rec_chi_tra.bin"),
-        QStringLiteral("rec_eng.param.bin"), QStringLiteral("rec_eng.bin")
+        QStringLiteral("PP_OCRv5_mobile_det.ncnn.param"), QStringLiteral("PP_OCRv5_mobile_det.ncnn.bin"),
+        QStringLiteral("PP_OCRv5_mobile_rec.ncnn.param"), QStringLiteral("PP_OCRv5_mobile_rec.ncnn.bin")
     };
     for (const QString &name : requiredFiles) {
         QVERIFY2(QFileInfo::exists(root + name), qPrintable(QStringLiteral("missing model: ") + root + name));
     }
+    QVERIFY2(QFileInfo::exists(QStringLiteral(":/assets/dict/ppocrv5_dict.txt")),
+             "missing embedded dictionary ppocrv5_dict.txt");
 }
 
 void TestDurianOcr::testUtilityListFiles()
