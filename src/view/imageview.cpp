@@ -508,6 +508,15 @@ void ImageView::clearTextSelection()
     viewport()->update();
 }
 
+void ImageView::setDarkMode(bool dark)
+{
+    if (m_darkMode == dark) {
+        return;
+    }
+    m_darkMode = dark;
+    viewport()->update();
+}
+
 void ImageView::applyPanelCursor()
 {
     if (m_selecting || m_hoverLine >= 0) {
@@ -520,7 +529,21 @@ void ImageView::applyPanelCursor()
 void ImageView::drawForeground(QPainter *painter, const QRectF &rect)
 {
     QGraphicsView::drawForeground(painter, rect);
-    if (!painter || m_ocrLines.isEmpty()) {
+    if (!painter) {
+        return;
+    }
+
+    // 深色主题下给原图叠加柔和暗色遮罩，避免白底图片在深色界面中刺眼
+    if (m_darkMode && m_pixmapItem) {
+        painter->save();
+        const QRectF dimRect = m_pixmapItem->sceneBoundingRect().intersected(rect);
+        if (!dimRect.isEmpty()) {
+            painter->fillRect(dimRect, QColor(0, 0, 0, 55));
+        }
+        painter->restore();
+    }
+
+    if (m_ocrLines.isEmpty()) {
         return;
     }
 

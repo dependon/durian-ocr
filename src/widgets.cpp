@@ -217,6 +217,9 @@ void CanvasPanel::applyTheme(const ThemeTokens &t)
     m_tokens = t;
     m_spinner->setColor(t.accentColor());
     m_chipIcon->setPixmap(uiIcon(UiIcon::Sparkle, t.accentColor(), 13).pixmap(13, 13));
+    if (m_view) {
+        m_view->setDarkMode(t.dark);
+    }
     update();
 }
 

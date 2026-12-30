@@ -525,14 +525,21 @@ void TestDurianOcr::testThemeSwitching()
 
     QToolButton *themeButton = widget.findChild<QToolButton *>(QStringLiteral("themeButton"));
     QVERIFY(themeButton != nullptr);
+    ImageView *imageView = widget.findChild<ImageView *>();
+    QVERIFY(imageView != nullptr);
+    QVERIFY(!imageView->darkMode());
+
     themeButton->click();
     QCOMPARE(widget.themeMode(), ThemeMode::Dark);
     QVERIFY(widget.styleSheet().contains(QStringLiteral("#151411")));
     QVERIFY(widget.styleSheet().contains(QStringLiteral("#F2B63C")));
+    // 深色主题下原图视图启用调暗遮罩，避免白底图片刺眼
+    QVERIFY(imageView->darkMode());
 
     themeButton->click();
     QCOMPARE(widget.themeMode(), ThemeMode::Light);
     QVERIFY(widget.styleSheet().contains(QStringLiteral("#F4F1EA")));
+    QVERIFY(!imageView->darkMode());
 
     // 深色模式下结果文本与卡片颜色应随主题变化
     widget.setThemeMode(ThemeMode::Dark, false);

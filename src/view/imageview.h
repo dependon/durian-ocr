@@ -58,6 +58,9 @@ public slots:
     void fitWindow();
     //适应图片大小
     void fitImage();
+    // 深色主题下对原图做柔化调暗（仅显示效果，不影响识别与保存的图片）
+    void setDarkMode(bool dark);
+    bool darkMode() const { return m_darkMode; }
     //旋转图片，感觉index角度，-为左，+为右
     void RotateImage(const int &index);
 //    //打开该图片
@@ -97,6 +100,7 @@ private:
 
     QString m_currentPath;//当前图片路径
     QGraphicsPixmapItem *m_pixmapItem{nullptr};//当前图像的item
+    bool m_darkMode = false; //深色主题下对原图叠层调暗
     bool m_isFitImage = false;//是否适应图片
     bool m_isFitWindow = false;//是否适应窗口
     qreal m_scal = 1.0;

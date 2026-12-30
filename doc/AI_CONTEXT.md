@@ -198,5 +198,5 @@ Linux AppImage 兼容性说明：
 - 修改 OCR 相关接口时保持旧接口 `getRecogitionResult` 兼容；新功能优先使用 `OcrTextLine` 结构化结果。
 - 模型文件、字典、测试图片属于仓库资源，改动需谨慎并同步更新测试。
 - 界面设计稿：`doc/design/ui-redesign.html`（现状对照、设计 token、浅色/深色核心界面、空/加载/无结果/复制 toast 状态与 Qt 落地说明）。修改界面前先参照该稿的 token（浅色：暖纸底 `#F4F1EA`、卡片白、描边 `#E7E1D5`、墨色 `#221F1A`、榴莲琥珀 `#E8A419`；深色：背景 `#151411`、卡片 `#1D1B17`、描边 `#322E27`、正文 `#F3EFE6`、琥珀 `#F2B63C`）。
-- 界面已按设计稿用 Qt Widgets + QSS 重做：无边框圆角窗口 + 自绘 48px 标题栏；内容区「原图卡片（缩放组/点阵画布/图上选字提示）+ 380px 结果卡片（标题、行数字数 chip、复制全文、导出、正文、状态脚）」；状态包含空状态拖放页、识别中（图片遮罩 + 结果骨架）、无结果页、窗口级复制 toast；浅色/深色共用同一结构，主题由 `theme.cpp` 的 token 生成 QSS，标题栏右侧主题按钮切换并用 `QSettings("ui/theme")` 持久化。`ImageView` 的文字层高亮为琥珀色，复制反馈通过 `ImageView::copyFeedback` 交给主窗口 toast。
+- 界面已按设计稿用 Qt Widgets + QSS 重做：无边框圆角窗口 + 自绘 48px 标题栏；内容区「原图卡片（缩放组/点阵画布/图上选字提示）+ 380px 结果卡片（标题、行数字数 chip、复制全文、导出、正文、状态脚）」；状态包含空状态拖放页、识别中（图片遮罩 + 结果骨架）、无结果页、窗口级复制 toast；浅色/深色共用同一结构，主题由 `theme.cpp` 的 token 生成 QSS，标题栏右侧主题按钮切换并用 `QSettings("ui/theme")` 持久化。`ImageView` 的文字层高亮为琥珀色，复制反馈通过 `ImageView::copyFeedback` 交给主窗口 toast；深色主题下 `CanvasPanel::applyTheme` 会调用 `ImageView::setDarkMode(true)`，在 `drawForeground` 中给原图叠一层黑色 55/255 暗色遮罩（仅显示效果，不影响识别/保存），避免白底图片刺眼。
 - 修改 CI 打包脚本后，建议在本地用 Docker 运行 `build_manylinux.sh` 或在 PR 上观察 `linux-appimage` job 验证（需要可访问 Docker Hub / GitHub / PyPI）。
