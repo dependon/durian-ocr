@@ -281,6 +281,13 @@ install(TARGETS ${PROJECT_NAME}
         ARCHIVE DESTINATION lib
         RUNTIME DESTINATION bin)
 
+if(DURIAN_TRANSLATE_ENABLED AND NOT DURIAN_CT2_ROOT)
+    install(TARGETS ${DURIAN_CT2_TARGET}
+            LIBRARY DESTINATION lib
+            ARCHIVE DESTINATION lib
+            RUNTIME DESTINATION bin)
+endif()
+
 if(LangSrcs)
     install(FILES ${LangSrcs} DESTINATION ${TranslationDir})
 endif()
