@@ -1,193 +1,196 @@
-# 榴莲 OCR（durian-ocr）
+# Durian OCR (durian-ocr)
 
-一款基于 **Qt + ncnn + PP-OCRv5 + CTranslate2** 的本地离线文字识别与翻译软件，支持 **Windows** 与 **Linux**。
-所有识别、翻译与图片处理都在本机完成，不需要联网、不上传图片或文字。
+**English** | [简体中文](README_zh.md)
+
+A local, offline OCR and translation desktop app built with **Qt + ncnn + PP-OCRv5 + CTranslate2**, supporting **Windows** and **Linux**.
+All recognition, translation and image processing run entirely on your machine — no network connection is required, and no images or text are ever uploaded.
 
 [![CI](https://github.com/dependon/durian-ocr/actions/workflows/ci.yml/badge.svg)](https://github.com/dependon/durian-ocr/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/dependon/durian-ocr?label=release)](https://github.com/dependon/durian-ocr/releases/latest)
 [![License](https://img.shields.io/badge/license-GPLv3-blue.svg)](LICENSE)
 ![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20Linux-lightgrey)
 
-## 功能亮点
+## Highlights
 
-- **本地离线 OCR**：基于 PP-OCRv5 mobile 检测/识别模型（ncnn 20261020 推理），单套识别模型同时支持简体中文、繁体中文、英文与日文，无需联网。
-- **在图片上直接选字复制**：识别结果会叠加回原图，单击某行复制整行，拖选任意字符/跨行范围复制，支持 `Ctrl+C`、`Ctrl+A`、`Esc` 和右键菜单，复制后显示轻提示。
-- **结果面板**：显示识别全文、行数与字数统计，一键复制全文、导出 TXT。
-- **离线翻译（中 ↔ 英）**：内置 OPUS-MT 中英双向模型（CTranslate2 int8 + SentencePiece + OpenBLAS），在结果卡点击翻译按钮即可整篇翻译，并可在译文页返回原文对照。
-- **自动语言识别**：翻译方向按识别文本自动判断（中文 → 英文 / 英文 → 中文），混合中英文文本按汉字数与英文词数加权判断；检测到日文、韩文等其他语言时会明确提示暂不支持，而不是用错模型硬翻。
-- **双主题界面**：暖纸色浅色主题与深色主题一键切换，主题偏好自动保存；无边框圆角窗口 + 自绘标题栏。深色模式下会对原图叠加柔和暗色遮罩，避免白底图片在深色界面中刺眼（仅影响显示，不影响识别与导出）。
-- **便捷的图片输入**：支持 PNG / JPG / JPEG / BMP / WEBP / GIF，支持拖拽图片、选择文件以及 `Ctrl+V` 直接粘贴剪贴板截图。
-- **图片查看操作**：适应窗口、滚轮缩放、`Ctrl+=` / `Ctrl+-` 缩放、空白处拖动平移。
-- **完整状态页**：空状态 / 识别中加载态 / 识别结果 / 无结果（未识别到文字）状态齐全。
+- **Offline OCR**: powered by PP-OCRv5 mobile detection/recognition models running on ncnn 20261020. A single recognition model handles Simplified Chinese, Traditional Chinese, English and Japanese — no internet needed.
+- **Select and copy text directly on the image**: recognition results are overlaid back onto the original image. Click a line to copy the whole line, drag to select arbitrary characters or multiple lines, with `Ctrl+C`, `Ctrl+A`, `Esc` and a right-click menu. A subtle toast confirms each copy.
+- **Result panel**: shows the full recognized text with line and character counts, one-click copy-all and TXT export.
+- **Offline translation (Chinese ↔ English)**: bundled OPUS-MT bidirectional models (CTranslate2 int8 + SentencePiece + OpenBLAS). Click the translate button on the result card to translate the whole text, and switch back to the source text at any time.
+- **Automatic language detection**: the translation direction is chosen automatically from the recognized text (Chinese → English / English → Chinese). Mixed Chinese–English text is scored by Chinese character count plus weighted English word count. When Japanese, Korean or other languages are detected, the app reports that they are unsupported instead of forcing the wrong model.
+- **Dual themes**: warm-paper light theme and dark theme, switchable with one click and persisted automatically. Frameless rounded window with a custom-drawn title bar. In dark mode a soft dark overlay is drawn over the original image so white-background images are not glaring (display only — recognition and export are unaffected).
+- **Flexible image input**: PNG / JPG / JPEG / BMP / WEBP / GIF, plus drag & drop, file picking and `Ctrl+V` clipboard paste.
+- **Image viewing**: fit to window, mouse-wheel zoom, `Ctrl+=` / `Ctrl+-` zoom, drag on empty area to pan.
+- **Complete state pages**: empty state / loading state / result / no-result state.
 
-## 界面预览
+## Screenshots
 
-| 识别结果 · 浅色 | 识别结果 · 深色 |
+| OCR result · light | OCR result · dark |
 |---|---|
-| ![识别结果 浅色](doc/screenshots/01-ocr-light.png) | ![识别结果 深色](doc/screenshots/02-ocr-dark.png) |
+| ![OCR result light](doc/screenshots/01-ocr-light.png) | ![OCR result dark](doc/screenshots/02-ocr-dark.png) |
 
-| 在图片上选中并复制文字 | 无结果状态 |
+| Select and copy text on image | No-result state |
 |---|---|
-| ![图片选字复制](doc/screenshots/03-select-copy.png) | ![无结果](doc/screenshots/09-no-result.png) |
+| ![Select and copy on image](doc/screenshots/03-select-copy.png) | ![No result](doc/screenshots/09-no-result.png) |
 
-| 离线翻译（中 → 英）· 浅色 | 离线翻译（中 → 英）· 深色 |
+| Offline translation (zh → en) · light | Offline translation (zh → en) · dark |
 |---|---|
-| ![翻译 浅色](doc/screenshots/04-translate-light.png) | ![翻译 深色](doc/screenshots/05-translate-dark.png) |
+| ![Translation light](doc/screenshots/04-translate-light.png) | ![Translation dark](doc/screenshots/05-translate-dark.png) |
 
-| 自动识别英文并翻译（英 → 中） | 空状态 · 浅色 |
+| Auto-detected English → Chinese | Empty state · light |
 |---|---|
-| ![英译中](doc/screenshots/06-translate-en-zh.png) | ![空状态 浅色](doc/screenshots/07-empty-light.png) |
+| ![English to Chinese](doc/screenshots/06-translate-en-zh.png) | ![Empty state light](doc/screenshots/07-empty-light.png) |
 
-![空状态 深色](doc/screenshots/08-empty-dark.png)
+![Empty state dark](doc/screenshots/08-empty-dark.png)
 
-## 下载与安装
+## Download and Installation
 
-前往 [Releases](https://github.com/dependon/durian-ocr/releases/latest) 下载最新版本（当前为 **v1.4.3**）：
+Get the latest build from [Releases](https://github.com/dependon/durian-ocr/releases/latest) (currently **v1.4.3**):
 
-| 平台 | 文件 | 说明 |
+| Platform | File | Notes |
 |---|---|---|
-| Windows 10/11 x64 | `durian-ocr-windows-x64.zip`（约 175 MB） | 免安装绿色包，解压后运行 `durian-ocr.exe` |
-| Linux x86_64 | `durian-ocr-linux-x86_64.AppImage`（约 188 MB） | glibc ≥ 2.17（manylinux2014 环境构建），`chmod +x` 后直接运行 |
+| Windows 10/11 x64 | `durian-ocr-windows-x64.zip` (about 175 MB) | Portable package — unzip and run `durian-ocr.exe` |
+| Linux x86_64 | `durian-ocr-linux-x86_64.AppImage` (about 188 MB) | Built in a manylinux2014 environment (glibc ≥ 2.17); `chmod +x` and run |
 
-> 发布包体积主要来自内置的离线翻译模型（中英双向各约 81 MB）；OCR 模型约 11 MB。
-> 请保持 `assets/` 目录与可执行文件在同一级目录（压缩包、AppImage 内已按正确结构打包）。
+> Most of the package size comes from the bundled offline translation models (about 81 MB per direction); the OCR models are about 11 MB.
+> Keep the `assets/` directory next to the executable (the zip and AppImage are already laid out correctly).
 
 ### Windows
 
-1. 解压 `durian-ocr-windows-x64.zip` 到任意目录。
-2. 双击 `durian-ocr.exe` 打开主界面；也可以把图片拖到窗口、`Ctrl+V` 粘贴截图，或命令行执行 `durian-ocr.exe 图片路径` 直接识别。
+1. Unzip `durian-ocr-windows-x64.zip` to any directory.
+2. Double-click `durian-ocr.exe` to open the main window. You can also drop an image onto the window, paste a screenshot with `Ctrl+V`, or run `durian-ocr.exe <image path>` from the command line to recognize it directly.
 
 ### Linux
 
 ```bash
 chmod +x durian-ocr-linux-x86_64.AppImage
-./durian-ocr-linux-x86_64.AppImage            # 打开主界面
-./durian-ocr-linux-x86_64.AppImage image.png  # 直接识别指定图片
+./durian-ocr-linux-x86_64.AppImage            # open the main window
+./durian-ocr-linux-x86_64.AppImage image.png  # recognize the given image directly
 ```
 
-## 使用说明
+## Usage
 
-### 1. 打开图片与识别
+### 1. Open an image and run OCR
 
-- 点击「打开图片」，或把图片拖进窗口，或复制截图后按 `Ctrl+V`。
-- 支持 PNG、JPG、JPEG、BMP、WEBP、GIF。
-- 打开后自动在后台识别，右侧显示识别文本与行数/字数；左侧图片上会叠加可选择文字层。
+- Click "Open Image", drop an image into the window, or paste a screenshot with `Ctrl+V`.
+- Supported formats: PNG, JPG, JPEG, BMP, WEBP, GIF.
+- Recognition starts automatically in the background; the recognized text, line count and character count appear on the right, while a selectable text layer is overlaid on the image on the left.
 
-### 2. 在图片上选中并复制文字
+### 2. Select and copy text on the image
 
-识别完成后，鼠标移到图片中的文字上会出现文本光标：
+After recognition, hovering over text in the image shows a text cursor:
 
-- **单击某一行**：复制整行文字；
-- **按住拖动**：按字符范围或跨行选择，高亮显示并自动复制选中内容；
-- `Ctrl+C` 复制选区，`Ctrl+A` 全选文字，`Esc` 取消选区；
-- **右键菜单**：复制该行 / 复制选中文字 / 全选 / 复制全部文字；
-- 底部 toast 会提示「已复制到剪贴板」；点击图片空白区域取消选区，空白处拖动仍为平移图片。
+- **Click a line**: copies the whole line;
+- **Drag**: selects a character range or multiple lines, highlighted and copied automatically;
+- `Ctrl+C` copies the selection, `Ctrl+A` selects all text, `Esc` clears the selection;
+- **Right-click menu**: copy line / copy selection / select all / copy all text;
+- A toast at the bottom shows "Copied to clipboard"; clicking an empty area clears the selection, and dragging on empty areas still pans the image.
 
-### 3. 结果面板操作
+### 3. Result panel actions
 
-- 结果卡顶部显示行数与字数；点击「复制全文」复制全部结果，点击下载按钮导出为 TXT 文件。
-- 点击地球图标「翻译」按钮进入离线翻译页。
+- The result card header shows line and character counts. Click "Copy all" to copy everything, or the download button to export a TXT file.
+- Click the globe "Translate" button to open the offline translation page.
 
-### 4. 离线翻译与自动语言识别
+### 4. Offline translation and automatic language detection
 
-- 点击结果卡顶部的翻译按钮，软件会**自动识别文本语言并选择翻译方向**：
-  - 中文文本 → `简体中文 → English`；
-  - 英文文本 → `English → 简体中文`；
-  - 中英混合文本按汉字数与英文词数加权判断（例如 `请把 this file 打开` 判定为中文）；
-  - 日文、韩文及其他语言文字会提示「当前离线翻译仅支持中文与英文」。
-- 翻译完成后，译文页顶部显示本次翻译方向，可复制全文、导出 TXT，或点击「返回原文」回到识别结果。
-- 翻译与识别均在本地完成，不会发送任何数据到网络。
+- Clicking the translate button makes the app **detect the language and pick the direction automatically**:
+  - Chinese text → `简体中文 → English`;
+  - English text → `English → 简体中文`;
+  - mixed Chinese–English text is weighted by Chinese character count and English word count (e.g. `请把 this file 打开` is treated as Chinese);
+  - Japanese, Korean and other languages show "Offline translation currently supports Chinese and English only".
+- When translation finishes, the translation page header shows the direction used; you can copy all, export TXT, or click "Back to original" to return to the recognition result.
+- Both recognition and translation run locally — nothing is sent over the network.
 
-### 5. 主题与语言
+### 5. Theme and language
 
-- 标题栏左侧月亮/太阳按钮切换浅色 / 深色主题，偏好会持久保存。
-- 标题栏语言下拉框提供 简体中文 / 繁体中文 / English，用于界面与识别语言偏好（系统语言自动匹配默认值）；PP-OCRv5 识别模型本身已支持简中、繁中、英文与日文，切换语言无需重新加载模型。
+- The moon/sun button on the title bar toggles light / dark theme; the preference is saved.
+- The title bar language selector offers 简体中文 / 繁体中文 / English as a UI and recognition language preference (defaults to the system language). The PP-OCRv5 recognition model itself already supports Simplified Chinese, Traditional Chinese, English and Japanese, so switching languages does not reload any model.
 
-### 6. 命令行参数
+### 6. Command line
 
 ```text
-durian-ocr.exe [image]      # 带图片路径则直接识别；不带参数打开主界面
+durian-ocr.exe [image]      # recognize the image directly, or open the main window without arguments
 durian-ocr.exe --help
 durian-ocr.exe --version
 ```
 
-## 技术架构
+## Architecture
 
 ```
 ┌──────────────────────────── Qt Widgets UI ────────────────────────────┐
 │  MainWindow / MainWidget / TitleBar / ImageView / ResultTextView      │
-│  浅色·深色 QSS 主题 · 图上文字层 · 翻译页 · toast / 状态页             │
+│  light/dark QSS themes · text layer on image · translation page ·     │
+│  toast / state pages                                                  │
 └───────────────┬───────────────────────────────────────┬───────────────┘
                 │                                       │
         ┌───────▼────────┐                      ┌───────▼─────────────┐
-        │  OCR（ncnn）   │                      │ 翻译（CTranslate2） │
+        │  OCR (ncnn)    │                      │ Translation (CT2)   │
         │ PP-OCRv5 det   │                      │ OPUS-MT zh_en/en_zh │
         │ PP-OCRv5 rec   │                      │ SentencePiece +     │
-        │ 字典 18383 字  │                      │ OpenBLAS            │
+        │ dict (18383)   │                      │ OpenBLAS            │
         └────────────────┘                      └─────────────────────┘
 ```
 
-- **OCR**：OpenCV 预处理 + ncnn 推理。检测输出文本框后按位置排序、透视裁剪，识别模型输入高 48px（动态宽度），CTC 解码输出文本，并映射回原图四边形坐标。
-- **图上文字层**：`ImageView` 接收 `OcrTextLine{text, quad}`，自绘琥珀色选区并处理点击、拖选、键盘与右键菜单，复制结果通过信号交给主窗口 toast。
-- **翻译**：`Translator` 单例加载中英双向 OPUS-MT 模型；`detectLanguage()` 通过 Unicode 文种统计识别语言并自动选方向；`translate()` 使用 CTranslate2 推理并用 SentencePiece 编解码。
+- **OCR**: OpenCV preprocessing + ncnn inference. Detected text boxes are sorted by position and perspective-cropped; the recognition model takes 48 px-high inputs with dynamic width and CTC-decoded output, mapped back to quadrilaterals in the original image.
+- **Text layer on image**: `ImageView` receives `OcrTextLine{text, quad}`, draws amber selection highlights and handles clicks, drags, keyboard shortcuts and the context menu; copy feedback is emitted as a signal to the main window toast.
+- **Translation**: the `Translator` singleton loads the bidirectional OPUS-MT models; `detectLanguage()` identifies the language from Unicode script statistics and chooses the direction; `translate()` runs CTranslate2 inference with SentencePiece tokenization.
 
-### 模型与资源
+### Models and resources
 
-| 路径 | 内容 | 体积（约） |
+| Path | Content | Size (approx.) |
 |---|---|---|
-| `assets/model/PP_OCRv5_mobile_det.ncnn.{param,bin}` | PP-OCRv5 mobile 文字检测模型 | 2.4 MB |
-| `assets/model/PP_OCRv5_mobile_rec.ncnn.{param,bin}` | PP-OCRv5 mobile 多语种识别模型 | 8.2 MB |
-| `assets/dict/ppocrv5_dict.txt` | PP-OCRv5 字典（18383 项，通过 `resource.qrc` 内嵌） | 74 KB |
-| `assets/translate/{zh_en,en_zh}/` | OPUS-MT 中英双向 CTranslate2 int8 模型 + SentencePiece | 各约 81 MB |
+| `assets/model/PP_OCRv5_mobile_det.ncnn.{param,bin}` | PP-OCRv5 mobile text detection model | 2.4 MB |
+| `assets/model/PP_OCRv5_mobile_rec.ncnn.{param,bin}` | PP-OCRv5 mobile multilingual recognition model | 8.2 MB |
+| `assets/dict/ppocrv5_dict.txt` | PP-OCRv5 dictionary (18383 entries, embedded via `resource.qrc`) | 74 KB |
+| `assets/translate/{zh_en,en_zh}/` | OPUS-MT Chinese–English CTranslate2 int8 models + SentencePiece | about 81 MB each |
 
-> 翻译模型体积较大，不进入 git 仓库，由 `scripts/fetch_translate_models.py` 在构建/打包前下载；发布包中已全部内置。
+> The translation models are large and not committed to git; `scripts/fetch_translate_models.py` downloads them before building/packaging. They are fully bundled in the release packages.
 
-## 从源码构建
+## Building from Source
 
-### 依赖
+### Dependencies
 
-- **通用**：CMake ≥ 3.16、C++17 编译器、OpenMP、OpenBLAS（Linux 可用系统包 `libopenblas-dev` / `openblas-devel`，Windows 构建时自动下载预编译版）
-- **Windows**：Visual Studio 2022（MSVC x64）、Qt 6.8.3 `msvc2022_64`、Python 3
-- **Linux**：Qt 5.15+（或 Qt 6）开发包、`pkg-config`、OpenGL/X11/xcb 开发库，以及 `build3rdparty.sh` 所需的编译工具
-- **翻译依赖**：CMake 会自动下载并编译 CTranslate2 4.9.5 与 SentencePiece 0.2.0（`cmake/DurianTranslate.cmake`），也可通过 `DURIAN_CT2_ROOT` / `DURIAN_OPENBLAS_ROOT` 指向本地构建
+- **Common**: CMake ≥ 3.16, a C++17 compiler, OpenMP, OpenBLAS (on Linux use the system package `libopenblas-dev` / `openblas-devel`; on Windows a prebuilt version is downloaded automatically)
+- **Windows**: Visual Studio 2022 (MSVC x64), Qt 6.8.3 `msvc2022_64`, Python 3
+- **Linux**: Qt 5.15+ (or Qt 6) dev packages, `pkg-config`, OpenGL/X11/xcb dev libraries, and the toolchain required by `build3rdparty.sh`
+- **Translation dependencies**: CMake downloads and builds CTranslate2 4.9.5 and SentencePiece 0.2.0 automatically (`cmake/DurianTranslate.cmake`); you can also point `DURIAN_CT2_ROOT` / `DURIAN_OPENBLAS_ROOT` to local builds
 
-### 1. 准备翻译模型
+### 1. Prepare the translation models
 
 ```bash
 python scripts/fetch_translate_models.py
-# 如需镜像源：设置环境变量 DURIAN_HF_MIRROR 后重新执行
+# To use a mirror, set the DURIAN_HF_MIRROR environment variable and re-run
 ```
 
-### 2. Windows（Qt 6 + MSVC）
+### 2. Windows (Qt 6 + MSVC)
 
 ```bat
 set QT_DIR=C:\Qt\6.8.3\msvc2022_64
 build_windows.bat
 ```
 
-脚本会依次编译 ncnn、opencv-mobile（`opencv_world`）、主程序与单元测试，并运行 `windeployqt` 部署 Qt 运行库到 `build_win\bin\`。
+The script builds ncnn, opencv-mobile (`opencv_world`), the main application and the unit tests in order, then runs `windeployqt` to deploy Qt runtime libraries into `build_win\bin\`.
 
-产物：`build_win\bin\durian-ocr.exe`（同目录包含 Qt 运行库、OCR/翻译模型与 `assets`）。
+Output: `build_win\bin\durian-ocr.exe` (with Qt runtime, OCR/translation models and `assets` alongside).
 
-### 3. Linux（Qt 5.15 / Qt 6）
+### 3. Linux (Qt 5.15 / Qt 6)
 
 ```bash
-bash build3rdparty.sh     # 编译 opencv_world + ncnn 到 3rdparty/*/build/install
+bash build3rdparty.sh     # build opencv_world + ncnn into 3rdparty/*/build/install
 cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
 cmake --build build -j"$(nproc)"
 ```
 
-常用 CMake 选项：
+Common CMake options:
 
-| 选项 | 默认 | 说明 |
+| Option | Default | Description |
 |---|---|---|
-| `DURIAN_BUILD_TESTS` | `ON` | 构建跨平台 Qt 单元测试（`durian-ocr-tests`） |
-| `DURIAN_ENABLE_TRANSLATE` | `ON` | 编译离线翻译模块（CTranslate2 + SentencePiece） |
-| `DURIAN_ENABLE_TRANSLATIONS` | `ON` | 生成 Qt 界面翻译（需要 LinguistTools，CI 打包时关闭） |
-| `DURIAN_BUILD_3RDPARTY` | Linux `ON` / Windows `OFF` | 配置阶段调用 `build3rdparty.sh` |
-| `DURIAN_GH_PROXY` | 空 | 下载第三方源码时可选的 GitHub 代理前缀 |
+| `DURIAN_BUILD_TESTS` | `ON` | Build the cross-platform Qt unit tests (`durian-ocr-tests`) |
+| `DURIAN_ENABLE_TRANSLATE` | `ON` | Build the offline translation module (CTranslate2 + SentencePiece) |
+| `DURIAN_ENABLE_TRANSLATIONS` | `ON` | Generate Qt UI translations (requires LinguistTools; disabled in CI packaging) |
+| `DURIAN_BUILD_3RDPARTY` | `ON` on Linux / `OFF` on Windows | Run `build3rdparty.sh` at configure time |
+| `DURIAN_GH_PROXY` | empty | Optional GitHub proxy prefix when downloading third-party sources |
 
-Linux AppImage（manylinux2014 / glibc 2.17）由 `.github/scripts/build_manylinux.sh` 在容器内构建：
+The Linux AppImage (manylinux2014 / glibc 2.17) is built inside a container by `.github/scripts/build_manylinux.sh`:
 
 ```bash
 docker run --rm --entrypoint /bin/bash \
@@ -196,23 +199,23 @@ docker run --rm --entrypoint /bin/bash \
   quay.io/pypa/manylinux2014_x86_64 /src/.github/scripts/build_manylinux.sh
 ```
 
-## 测试
+## Tests
 
-测试套件位于 `tests/unit/test_durian_ocr.cpp`（Qt Test，跨平台），当前共 **20 项**用例，覆盖：
+The suite lives in `tests/unit/test_durian_ocr.cpp` (Qt Test, cross-platform) with **20** test cases covering:
 
-- PP-OCRv5 检测/识别模型文件与内嵌字典检查、模型路径查找；
-- 工具函数（目录/单文件遍历）；
-- 系统语言检测；
-- OCR 结构化结果（行数、四边形坐标合法性、图片范围、顶点顺序、关键字）；
-- 旧接口 `getRecogitionResult` 与新接口一致性、语言切换；
-- `ImageView` 文字层（点击复制整行、跨行拖选、字符级拖选、`Ctrl+A/C/Esc`、悬停/空白取消、缩放旋转后清理）；
-- `MainWidget` 集成（打开图片 → 后台识别 → 结果 → 复制 toast）、空状态布局、主题切换、无结果状态；
-- 翻译语言识别（中/英/日/韩/俄/数字符号、中英混合文本、自动方向提示）与离线翻译（中→英、英→中、自动方向、日文不支持报错）。
+- PP-OCRv5 detection/recognition model files and embedded dictionary checks, plus model path lookup;
+- utility functions (directory / file traversal);
+- system language detection;
+- structured OCR results (line count, valid quadrilateral coordinates, image bounds, vertex order, keywords);
+- consistency between the legacy `getRecogitionResult` API and the new API, and language switching;
+- `ImageView` text layer (click to copy a line, cross-line drag, character-level drag, `Ctrl+A/C/Esc`, hover / blank-area cancel, cleanup after zoom and rotation);
+- `MainWidget` integration (open image → background OCR → result → copy toast), empty-state layout, theme switching, no-result state;
+- translation language detection (Chinese/English/Japanese/Korean/Russian/digits and symbols, mixed Chinese–English text, automatic direction hints) and offline translation (zh→en, en→zh, auto direction, error for unsupported Japanese).
 
-运行测试：
+Running the tests:
 
 ```powershell
-# Windows（需把 Qt6 bin 加入 PATH）
+# Windows (add Qt6 bin to PATH)
 $env:PATH = "C:\Qt\6.8.3\msvc2022_64\bin;$env:PATH"
 $env:QT_QPA_PLATFORM = "offscreen"
 ctest --test-dir build_win -C Release --output-on-failure
@@ -225,77 +228,80 @@ cmake --build build --target durian-ocr-tests -j"$(nproc)"
 xvfb-run -a ctest --test-dir build --output-on-failure
 ```
 
-## CI / CD 与发布
+## CI / CD and Releases
 
-GitHub Actions 工作流 [`.github/workflows/ci.yml`](.github/workflows/ci.yml) 在 `master` 推送、`v*` 标签、PR 和手动触发时运行：
+The GitHub Actions workflow [`.github/workflows/ci.yml`](.github/workflows/ci.yml) runs on pushes to `master`, `v*` tags, pull requests and manual dispatch:
 
-| Job | 环境 | 作用 | 产物 |
+| Job | Environment | Purpose | Artifact |
 |---|---|---|---|
-| `windows` | `windows-2022` + Qt 6.8.3 | 构建 ncnn/OpenCV/主程序 → 运行单元测试 → 打包 | `durian-ocr-windows-x64.zip` |
-| `linux-test` | `ubuntu-22.04` + Qt 5 | 编译第三方库与测试目标 → `xvfb-run ctest` | 测试门禁 |
-| `linux-appimage` | `manylinux2014_x86_64` 容器 | glibc 2.17 环境下编译并组装 AppImage，校验 GLIBC 符号 | `durian-ocr-linux-x86_64.AppImage` |
-| `release` | 仅 `v*` 标签 | 收集两个产物并发布 GitHub Release（设为 Latest） | Release assets |
+| `windows` | `windows-2022` + Qt 6.8.3 | Build ncnn/OpenCV/app → run unit tests → package | `durian-ocr-windows-x64.zip` |
+| `linux-test` | `ubuntu-22.04` + Qt 5 | Build third-party libs and test target → `xvfb-run ctest` | test gate |
+| `linux-appimage` | `manylinux2014_x86_64` container | Build in glibc 2.17 environment, assemble AppImage, verify GLIBC symbols | `durian-ocr-linux-x86_64.AppImage` |
+| `release` | `v*` tags only | Collect both artifacts and publish a GitHub Release (set as Latest) | Release assets |
 
-仓库同步：日常向 Gitee 仓库 `https://gitee.com/liuminghang/durian-ocr` 推送 `master` 后会自动同步到 GitHub 镜像 `https://github.com/dependon/durian-ocr` 并触发 CI。
+Repository mirroring: pushes to `master` on Gitee `https://gitee.com/liuminghang/durian-ocr` are synced automatically to the GitHub mirror `https://github.com/dependon/durian-ocr`, which triggers CI.
 
-## 项目结构
+## Project Structure
 
 ```
 durian-ocr/
 ├── src/
-│   ├── main.cpp / mainwindow.*     # 入口、无边框主窗口
-│   ├── mainwidget.*                # 主界面：空状态/工作区、结果页、翻译页、复制导出
-│   ├── titlebar.* / widgets.*      # 自绘标题栏、加载动画、点阵画布、拖放区、toast
-│   ├── theme.* / icons.*           # 浅色/深色主题 token 与 QPainter 线性图标
-│   ├── view/imageview.*            # 图片缩放平移 + 可交互 OCR 文字层
-│   ├── resulttextview.*            # 结果文本视图
-│   ├── paddleocr-ncnn/             # OCR 核心（PP-OCRv5 det/rec、后处理、透视裁剪）
-│   ├── translate/                  # 离线翻译（CTranslate2 + SentencePiece + 自动语言识别）
-│   └── service/                    # Linux D-Bus 适配（Windows 不编译）
+│   ├── main.cpp / mainwindow.*     # entry point, frameless main window
+│   ├── mainwidget.*                # main UI: empty state / workspace, result page, translation page, copy/export
+│   ├── titlebar.* / widgets.*      # custom title bar, spinner, dot-grid canvas, drop area, toast
+│   ├── theme.* / icons.*           # light/dark theme tokens and QPainter line icons
+│   ├── view/imageview.*            # image zoom/pan + interactive OCR text layer
+│   ├── resulttextview.*            # result text view
+│   ├── paddleocr-ncnn/             # OCR core (PP-OCRv5 det/rec, post-processing, perspective crop)
+│   ├── translate/                  # offline translation (CTranslate2 + SentencePiece + language detection)
+│   └── service/                    # Linux D-Bus adaptor (not built on Windows)
 ├── assets/
-│   ├── model/                      # PP-OCRv5 ncnn 模型
-│   ├── dict/                       # PP-OCRv5 字典
-│   ├── translate/                  # 离线翻译模型（构建前下载，不入库）
-│   └── *.svg                       # 应用图标与界面图标
-├── tests/unit/                     # Qt Test 单元测试
-├── cmake/DurianTranslate.cmake     # CTranslate2/SentencePiece/OpenBLAS 自动依赖
+│   ├── model/                      # PP-OCRv5 ncnn models
+│   ├── dict/                       # PP-OCRv5 dictionary
+│   ├── translate/                  # offline translation models (downloaded before build, not in git)
+│   └── *.svg                       # application and UI icons
+├── tests/unit/                     # Qt Test unit tests
+├── cmake/DurianTranslate.cmake     # automatic CTranslate2/SentencePiece/OpenBLAS dependencies
 ├── scripts/fetch_translate_models.py
-├── .github/workflows/ci.yml        # CI 与发布流水线
+├── .github/workflows/ci.yml        # CI and release pipeline
 ├── .github/scripts/build_manylinux.sh
 ├── doc/
-│   ├── AI_CONTEXT.md               # 面向 AI / 开发者的架构、构建、测试约定
-│   ├── design/ui-redesign.html     # 界面重做设计稿（浅色/深色 token）
-│   └── screenshots/                # README 截图（最新版界面）
+│   ├── AI_CONTEXT.md               # architecture, build and test conventions for AI/developers
+│   ├── design/ui-redesign.html     # UI redesign spec (light/dark tokens)
+│   └── screenshots/                # README screenshots (latest UI)
+├── README.md                       # English README (this file)
+├── README_zh.md                    # Chinese README
 ├── build_windows.bat / build3rdparty.sh / build.sh
 ├── CMakeLists.txt / resource.qrc / durian-ocr.desktop
-└── debian/                         # Debian 打包配置
+└── debian/                         # Debian packaging configuration
 ```
 
-## 已知限制
+## Known Limitations
 
-- 离线翻译目前仅支持 **中文 ↔ 英文**；日文、韩文等其他语言会提示暂不支持（OCR 识别本身支持简中、繁中、英文、日文）。
-- 由于内置中英双向翻译模型，安装包体积约 175~188 MB；暂未提供按需下载精简版。
-- 尚未接入文本行方向分类模型，倒置或竖排文字可能需要先旋转图片再识别。
-- 翻译为通用机器翻译，专业术语或代码类文本的译文质量有限。
+- Offline translation currently supports **Chinese ↔ English** only; Japanese, Korean and other languages report "unsupported" (OCR itself supports Simplified Chinese, Traditional Chinese, English and Japanese).
+- Because both translation models are bundled, the installer is about 175–188 MB; there is no lightweight on-demand download edition yet.
+- No text-line orientation classifier yet — upside-down or vertical text may need the image rotated first.
+- Translation is general-purpose machine translation; terminology and code-heavy text may translate imperfectly.
 
-## 第三方组件与许可证
+## Third-party Components and Licenses
 
-| 组件 | 用途 | 许可证 |
+| Component | Purpose | License |
 |---|---|---|
-| Qt | 界面与基础库 | LGPLv3 / GPLv3 |
-| ncnn 20261020 | OCR 推理引擎 | BSD-3-Clause |
-| OpenCV 4.5.4（opencv-mobile 选项） | 图像处理 | Apache-2.0 |
-| PaddleOCR PP-OCRv5 模型 | 文字检测与识别 | Apache-2.0 |
-| OpenBLAS | 矩阵计算 | BSD-3-Clause |
-| CTranslate2 4.9.5 | 神经翻译推理 | MIT |
-| SentencePiece 0.2.0 | 分词 | Apache-2.0 |
-| OPUS-MT（Helsinki-NLP）中英模型 | 离线翻译模型 | CC-BY-4.0 |
+| Qt | UI and base libraries | LGPLv3 / GPLv3 |
+| ncnn 20261020 | OCR inference engine | BSD-3-Clause |
+| OpenCV 4.5.4 (opencv-mobile options) | Image processing | Apache-2.0 |
+| PaddleOCR PP-OCRv5 models | Text detection and recognition | Apache-2.0 |
+| OpenBLAS | Matrix computation | BSD-3-Clause |
+| CTranslate2 4.9.5 | Neural translation inference | MIT |
+| SentencePiece 0.2.0 | Tokenization | Apache-2.0 |
+| OPUS-MT (Helsinki-NLP) Chinese–English models | Offline translation models | CC-BY-4.0 |
 
-本项目基于 Deepin OCR 移植与重构，采用 **GPLv3** 许可证，详见 [LICENSE](LICENSE)。
+This project is ported and refactored from Deepin OCR and is licensed under **GPLv3** — see [LICENSE](LICENSE).
 
-## 相关文档
+## Documentation
 
-- [doc/AI_CONTEXT.md](doc/AI_CONTEXT.md)：架构、接口、构建、单元测试与 CI 约定
-- [doc/design/ui-redesign.html](doc/design/ui-redesign.html)：界面重做设计稿
-- 仓库镜像：Gitee `https://gitee.com/liuminghang/durian-ocr` · GitHub `https://github.com/dependon/durian-ocr`
-- 问题反馈：[GitHub Issues](https://github.com/dependon/durian-ocr/issues)
+- [README_zh.md](README_zh.md): Chinese README
+- [doc/AI_CONTEXT.md](doc/AI_CONTEXT.md): architecture, interfaces, build, unit tests and CI conventions
+- [doc/design/ui-redesign.html](doc/design/ui-redesign.html): UI redesign spec
+- Mirrors: Gitee `https://gitee.com/liuminghang/durian-ocr` · GitHub `https://github.com/dependon/durian-ocr`
+- Feedback: [GitHub Issues](https://github.com/dependon/durian-ocr/issues)

@@ -66,7 +66,8 @@ durian-ocr/
 ├── .github/
 │   ├── workflows/ci.yml        # GitHub Actions：测试 + Windows 打包 + Linux AppImage
 │   └── scripts/build_manylinux.sh  # manylinux2014(glibc 2.17) 编译并生成 AppImage
-├── README.md                   # 项目介绍、功能、最新截图、下载、使用与构建文档
+├── README.md                   # English README（默认展示）
+├── README_zh.md                # 中文 README
 ├── scripts/fetch_translate_models.py # 下载离线翻译模型（不入库）
 └── doc/
     ├── AI_CONTEXT.md           # 本文件
